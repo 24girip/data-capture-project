@@ -1,0 +1,952 @@
+ticker,company_name,is_active,listed_date
+AADI,PT Adaro Andalan Indonesia Tbk,true,2024-12-05
+AALI,Astra Agro Lestari Tbk,true,1997-12-09
+ABBA,Mahaka Media Tbk,true,2002-04-03
+ABDA,PT Asuransi Bina Dana Arta Tbk,true,1989-07-06
+ABMM,ABM Investama Tbk,true,2011-12-06
+ACES,PT Aspirasi Hidup Indonesia Tbk,true,2007-11-06
+ACRO,PT Samcro Hyosung Adilestari Tbk.,true,2024-01-11
+ACST,PT Acset Indonusa Tbk.,true,2013-06-24
+ADCP,PT Adhi Commuter Properti Tbk,true,2021-05-21
+ADES,Akasha Wira International TbkTbk,true,1970-01-01
+ADHI,PT Adhi Karya (Persero) Tbk.,true,2013-03-18
+ADMF,Adira Dinamika Multi Finance Tbk,true,2004-03-31
+ADMG,Polychem Indonesia Tbk,true,1993-10-20
+ADMR,PT Alamtri Minerals Indonesia Tbk,true,2022-01-03
+ADRO,Alamtri Resources Indonesia Tbk,true,2008-07-16
+AEGS,PT Anugerah Spareparts Sejahtera Tbk.,true,2023-09-11
+AGAR,PT Asia Sejahtera Mina Tbk,true,2019-12-02
+AGII,PT Aneka Gas Industri Tbk.,true,2016-09-28
+AGRO,PT Bank Raya Indonesia Tbk,true,2003-08-08
+AGRS,PT Bank IBK Indonesia Tbk.,true,2014-12-22
+AHAP,Asuransi Harta Aman Pratama Tbk,true,1990-09-14
+AIMS,PT Artha Mahiya Investama Tbk,true,2001-07-20
+AISA,PT FKS Food Sejahtera Tbk,true,1997-06-11
+AKKU,PT Anugerah Kagum Karya Utama Tbk,true,2004-11-01
+AKPI,Argha Karya Prima Ind. Tbk,true,1992-12-18
+AKRA,PT AKR Corporindo Tbk.,true,1994-10-03
+AKSI,PT Mineral Sumberdaya Mandiri Tbk,true,2001-07-13
+ALDO,Alkindo Naratama Tbk,true,2011-07-12
+ALII,PT Ancara Logistics Indonesia Tbk,true,2024-02-07
+ALKA,Alakasa Industrindo Tbk,true,1990-07-12
+ALMI,Alumindo Light Metal Industry Tbk,true,1997-01-02
+ALTO,Tri Banyan Tirta Tbk,true,2012-07-10
+AMAG,Asuransi Multi Artha Guna Tbk,true,2005-12-23
+AMAN,PT Makmur Berkah Amanda Tbk.,true,2020-03-13
+AMAR,PT Bank Amar Indonesia Tbk.,true,2020-01-09
+AMFG,Asahimas Flat Glass Tbk,true,1995-11-08
+AMIN,PT Ateliers Mecaniques D Indonesie Tbk.,true,2015-12-10
+AMMN,PT Amman Mineral Internasional Tbk.,true,2023-07-07
+AMMS,PT Agung Menjangan Mas Tbk,true,2022-08-04
+AMOR,PT Ashmore Asset Management Indonesia Tbk.,true,2020-01-14
+AMRT,PT Sumber Alfaria Trijaya Tbk.,true,2009-01-15
+ANDI,PT Andira Agro Tbk,true,2018-08-16
+ANJT,PT Austindo Nusantara Jaya Tbk.,true,2013-05-08
+ANTM,PT ANTAM (Persero) Tbk,true,1997-11-27
+APEX,Apexindo Pratama Duta Tbk,true,2013-06-05
+APIC,PACIFIC STRATEGIC FINANCIAL Tbk,true,1970-01-01
+APII,PT Arita Prima Indonesia Tbk.,true,2013-10-29
+APLI,Asiaplast Industries Tbk,true,2000-05-01
+APLN,PT Agung Podomoro Land Tbk.,true,2010-11-11
+ARCI,PT Archi Indonesia Tbk,true,2021-06-28
+AREA,PT Dunia Virtual Online Tbk,true,2024-04-01
+ARGO,Argo Pantes Tbk,true,1991-01-07
+ARII,Atlas Resources Tbk,true,2011-11-08
+ARKA,PT Arkha Jayanti Persada Tbk.,true,2019-07-10
+ARKO,PT Arkora Hydro Tbk.,true,2022-07-08
+ARMY,PT Armidian Karyatama Tbk,true,2017-06-21
+ARNA,Arwana Citramulia Tbk,true,2001-07-17
+ARTA,Arthavest Tbk,true,2002-11-05
+ARTI,Ratu Prabu Energi Tbk,true,2003-04-30
+ARTO,PT Bank Jago Tbk.,true,2016-01-12
+ASBI,Asuransi Bintang Tbk,true,1989-11-29
+ASDM,Asuransi Dayin Mitra Tbk,true,1989-12-15
+ASGR,Astra Graphia Tbk,true,1989-11-15
+ASHA,PT Cilacap Samudera Fishing Industry Tbk,true,2022-05-27
+ASII,Astra International Tbk,true,1990-04-04
+ASJT,Asuransi Jasa Tania Tbk,true,2003-12-23
+ASLC,PT Autopedia Sukses Lestari Tbk,true,2022-01-25
+ASLI,PT Asri Karya Lestari Tbk.,true,2024-01-05
+ASMI,PT Asuransi Maximus Graha Persada Tbk.,true,2014-01-16
+ASPI,PT Andalan Sakti Primaindo Tbk.,true,2020-02-17
+ASPR,PT Asia Pramulia Tbk,true,2025-07-08
+ASRI,ALAM SUTERA REALTY Tbk,true,2007-12-18
+ASRM,Asuransi Ramayana Tbk,true,1990-03-19
+ASSA,Adi Sarana Armada Tbk,true,2012-11-12
+ATAP,PT Trimitra Prawara Goldland Tbk,true,2020-12-11
+ATIC,PT Anabatic Technologies Tbk,true,2015-07-08
+ATLA,PT Atlantis Subsea Indonesia Tbk,true,2024-04-16
+AUTO,Astra Otoparts Tbk,true,1998-06-15
+AVIA,PT Avia Avian Tbk,true,2021-12-08
+AWAN,PT Era Digital Media Tbk,true,2023-04-18
+AXIO,PT Tera Data Indonusa Tbk,true,2022-07-20
+AYAM,PT Janu Putra Sejahtera Tbk.,true,2023-11-30
+AYLS,PT Arkayana Lestari Grup Tbk,true,2020-02-12
+BABP,PT Bank MNC Internasional Tbk.,true,2002-07-15
+BABY,PT Multitrend Indo Tbk.,true,2023-09-07
+BACA,PT Bank Capital Indonesia Tbk,true,2007-10-04
+BACH,PT Bach Multi Global Tbk,true,2026-07-08
+BAIK,PT Bersama Mencapai Puncak Tbk.,true,2024-02-15
+BAJA,Saranacentral Bajatama Tbk,true,2011-12-21
+BALI,PT Bali Towerindo Sentra Tbk.,true,2014-03-13
+BANK,PT Bank Aladin Syariah Tbk,true,2021-02-01
+BAPA,Bekasi Asri Pemula Tbk,true,2008-01-14
+BAPI,PT Bhakti Agung Propertindo Tbk.,true,2019-09-16
+BATA,Sepatu Bata Tbk,true,1982-03-24
+BATR,PT Benteng Api Technic Tbk,true,2024-06-10
+BAUT,PT Mitra Angkasa Sejahtera Tbk,true,2022-01-28
+BAYU,Bayu Buana Tbk,true,1989-10-30
+BBCA,PT Bank Central Asia Tbk.,true,2000-05-31
+BBHI,PT Allo Bank Indonesia Tbk,true,2015-08-12
+BBKP,PT Bank KB Indonesia Tbk,true,2006-07-10
+BBLD,Buana Finance Tbk,true,1990-05-07
+BBMD,PT Bank Mestika Dharma Tbk.,true,2013-07-08
+BBNI,PT Bank Negara Indonesia (Persero) Tbk,true,1996-11-25
+BBRI,PT Bank Rakyat Indonesia (Persero) Tbk,true,2003-11-10
+BBRM,Pelayaran Nasional Bina Buana Raya Tbk,true,2013-01-09
+BBSI,PT Krom Bank Indonesia Tbk,true,2020-09-07
+BBSS,PT Bumi Benowo Sukses Sejahtera Tbk,true,2020-04-15
+BBTN,PT Bank Tabungan Negara (Persero) Tbk,true,2013-03-28
+BBYB,PT Bank Neo Commerce Tbk.,true,2015-01-13
+BCAP,MNC Kapital Indonesia Tbk,true,2001-06-08
+BCIC,PT Bank JTrust Indonesia Tbk.,true,1997-06-25
+BCIP,Bumi Citra Permai Tbk,true,2009-12-11
+BDKR,PT Berdikari Pondasi Perkasa Tbk.,true,2023-03-03
+BDMN,PT Bank Danamon Indonesia Tbk,true,1989-12-06
+BEBS,PT Berkah Beton Sadaya Tbk,true,2021-03-10
+BEEF,PT Estika Tata Tiara Tbk.,true,2019-01-10
+BEER,PT Jobubu Jarum Minahasa Tbk,true,2023-01-06
+BEKS,PT Bank Pembangunan Daerah Banten Tbk.,true,2001-07-13
+BELI,PT Global Digital Niaga Tbk,true,2022-11-08
+BELL,PT Trisula Textile Industries Tbk,true,2017-10-03
+BESS,PT Batulicin Nusantara Maritim Tbk.,true,2020-03-09
+BEST,Bekasi Fajar Industrial Estate Tbk,true,2012-04-10
+BFIN,BFI Finance Indonesia Tbk,true,2014-03-10
+BGTG,PT Bank Ganesha Tbk.,true,2016-05-12
+BHAT,PT Bhakti Multi Artha Tbk.,true,2020-04-15
+BHIT,PT MNC Asia Holding Tbk,true,1997-11-24
+BIKA,PT Binakarya Jaya Abadi Tbk.,true,2015-07-14
+BIKE,PT Bhineka Inovasi Ketahanan Energi Tbk,true,2022-03-21
+BIMA,Primarindo Asia Infrastructure Tbk,true,1994-08-30
+BINA,PT Bank Ina Perdana Tbk.,true,2014-01-16
+BINO,PT Perma Plasindo Tbk,true,2021-11-25
+BIPI,PT Astrindo Nusantara Infrastruktur Tbk.,true,2010-02-11
+BIPP,Bhuwanatala Indah Permai Tbk,true,1995-10-23
+BIRD,PT Blue Bird Tbk,true,2014-11-05
+BISI,BISI INTERNATIONAL Tbk,true,2007-05-28
+BJBR,Bank Pembangunan Daerah Jawa Barat dan Banten Tbk,true,2010-07-08
+BJTM,Bank Pembangunan Daerah Jawa Timur Tbk,true,2012-07-12
+BKDP,Bukit Darmo Property Tbk,true,2007-06-15
+BKSL,Sentul City Tbk,true,1997-07-28
+BKSW,PT Bank QNB Indonesia Tbk,true,2002-11-21
+BLES,PT Superior Prima Sukses Tbk,true,2024-07-08
+BLOG,PT Trimitra Trans Persada Tbk,true,2025-07-10
+BLTA,Berlian Laju Tanker Tbk,true,1990-03-26
+BLTZ,PT Graha Layar Prima Tbk.,true,2014-04-10
+BLUE,PT Berkah Prima Perkasa Tbk,true,2019-07-08
+BMAS,PT Bank Kasikorn Indonesia Tbk,true,2013-07-11
+BMBL,PT Lavender Bina Cendikia Tbk,true,2023-01-11
+BMHS,PT Bundamedik Tbk,true,2021-07-06
+BMRI,PT Bank Mandiri (Persero) Tbk,true,2003-07-14
+BMSR,Bintang Mitra Semestaraya Tbk,true,1999-12-29
+BMTR,PT Global Mediacom Tbk,true,1995-07-17
+BNBA,Bank Bumi Arta Tbk,true,2006-06-01
+BNBR,Bakrie & Brothers Tbk,true,1989-08-28
+BNGA,PT Bank CIMB Niaga Tbk,true,1989-11-29
+BNII,PT Bank Maybank Indonesia Tbk,true,1989-11-21
+BNLI,Bank Permata Tbk,true,1990-01-15
+BOAT,PT Newport Marine Services Tbk,true,2024-11-12
+BOBA,PT Formosa Ingredient Factory Tbk,true,2021-11-01
+BOGA,PT Apollo Global Interactive Tbk,true,2016-12-19
+BOLA,PT Bali Bintang Sejahtera Tbk.,true,2019-06-17
+BOLD,PT Bukit Makmur Mandiri Utama,true,1970-01-01
+BOLT,PT Garuda Metalindo Tbk.,true,2015-07-07
+BOSS,PT Borneo Olah Sarana Sukses Tbk.,true,2018-02-15
+BPFI,PT Woori Finance Indonesia Tbk,true,2013-07-04
+BPII,PT Batavia Prosperindo Internasional Tbk.,true,2014-07-08
+BPTR,PT Batavia Prosperindo Trans Tbk.,true,2018-07-09
+BRAM,Indo Kordsa Tbk,true,1990-09-05
+BREN,PT Barito Renewables Energy Tbk.,true,2023-10-09
+BRIS,PT Bank Syariah Indonesia (Persero) Tbk,true,2018-05-09
+BRMS,Bumi Resources Minerals Tbk,true,2010-12-09
+BRNA,Berlina Tbk,true,1989-11-06
+BRPT,Barito Pacific Tbk,true,1993-10-01
+BRRC,PT Raja Roti Cemerlang Tbk,true,2025-01-09
+BSBK,PT Wulandari Bangun Laksana Tbk,true,2022-11-08
+BSDE,PT Bumi Serpong Damai Tbk,true,2008-06-06
+BSIM,Bank Sinarmas Tbk,true,2010-12-13
+BSML,PT Bintang Samudera Mandiri Lines Tbk,true,2021-12-16
+BSSR,Baramulti Suksessarana Tbk,true,2012-11-08
+BSWD,Bank of India Indonesia Tbk,true,2002-05-01
+BTEK,Bumi Teknokultura Unggul Tbk,true,2004-05-14
+BTEL,Bakrie Telecom Tbk,true,2006-02-03
+BTON,Betonjaya Manunggal Tbk,true,2001-07-18
+BTPN,PT Bank SMBC Indonesia Tbk,true,2008-03-12
+BTPS,PT Bank BTPN Syariah Tbk.,true,2018-05-08
+BUAH,PT Segar Kumala Indonesia Tbk,true,2022-08-09
+BUDI,PT Budi Starch & Sweetener Tbk.,true,1995-05-08
+BUKA,PT Bukalapak.com Tbk,true,2021-08-06
+BUKK,Bukaka Teknik Utama Tbk,true,2015-06-29
+BULL,PT Buana Lintas Lautan Tbk.,true,2011-05-23
+BUMI,Bumi Resources Tbk,true,1990-07-30
+BUVA,PT Bukit Uluwatu Villa Tbk,true,2010-07-12
+BVIC,Bank Victoria International Tbk,true,1999-06-30
+BWPT,Eagle High Plantations Tbk,true,2009-10-27
+BYAN,Bayan Resources Tbk,true,2008-08-12
+CAKK,PT Cahayaputra Asa Keramik Tbk.,true,2018-10-31
+CAMP,PT Campina Ice Cream Industry Tbk.,true,2017-12-19
+CANI,PT Capitol Nusantara Indonesia Tbk.,true,2014-01-16
+CARE,PT Metro Healthcare Indonesia Tbk,true,2020-03-13
+CARS,PT Industri dan Perdagangan Bintraco Dharma Tbk,true,2017-04-10
+CASA,PT Capital Financial Indonesia Tbk,true,2016-07-19
+CASH,PT Cashlez Worldwide Indonesia Tbk.,true,2020-05-04
+CASS,Cahaya Aero Services Tbk,true,2011-12-05
+CBDK,PT Bangun Kosambi Sukses Tbk,true,2025-01-13
+CBMF,PT Cahaya Bintang Medan Tbk,true,2020-04-09
+CBPE,PT Citra Buana Prasida Tbk,true,2023-01-06
+CBRE,PT Cakra Buana Resources Energi Tbk,true,2023-01-09
+CBUT,PT Citra Borneo Utama Tbk,true,2022-11-08
+CCSI,PT Communication Cable Systems Indonesia Tbk.,true,2019-06-18
+CDIA,PT Chandra Daya Investasi Tbk,true,2025-07-09
+CEKA,PT Wilmar Cahaya Indonesia Tbk.,true,1996-07-09
+CENT,PT Centratama Telekomunikasi Indonesia Tbk.,true,2001-11-01
+CFIN,Clipan Finance Indonesia Tbk,true,1990-08-27
+CGAS,PT Citra Nusantara Gemilang Tbk.,true,2024-01-08
+CHEK,PT Diastika Biotekindo Tbk,true,2025-07-10
+CHEM,PT Chemstar Indonesia Tbk,true,2022-07-08
+CHIP,PT Pelita Teknologi Global Tbk,true,2023-02-08
+CINT,PT Chitose Internasional Tbk,true,2014-06-27
+CITA,Cita Mineral Investindo Tbk,true,2002-03-20
+CITY,PT Natura City Developments Tbk.,true,2018-09-28
+CLAY,PT Citra Putra Realty Tbk,true,2019-01-18
+CLEO,PT Sariguna Primatirta Tbk,true,2017-05-05
+CLPI,Colorpak Indonesia Tbk,true,2001-11-30
+CMNP,Citra Marga Nusaphala Persada Tbk,true,1995-01-10
+CMNT,PT Cemindo Gemilang Tbk,true,2021-09-08
+CMPP,PT AirAsia Indonesia Tbk,true,1994-12-08
+CMRY,PT Cisarua Mountain Dairy Tbk,true,2021-12-06
+CNKO,Exploitasi Energi Indonesia Tbk,true,2001-11-20
+CNMA,PT Nusantara Sejahtera Raya Tbk,true,2023-08-02
+COAL,PT Black Diamond Resources Tbk,true,2022-09-07
+COCO,PT Wahana Interfood Nusantara Tbk.,true,2019-03-20
+COIN,PT Indokripto Koin Semesta Tbk,true,2025-07-09
+CPIN,Charoen Pokphand Indonesia Tbk,true,1991-03-18
+CPRI,PT Capri Nusa Satu Properti Tbk.,true,2019-04-11
+CPRO,Central Proteina Prima Tbk,true,2006-11-28
+CRAB,PT Toba Surimi Industries Tbk,true,2022-08-10
+CRSN,PT Carsurin Tbk,true,2023-07-10
+CSAP,Catur Sentosa Adiprana Tbk,true,2007-12-12
+CSIS,PT Cahayasakti Investindo Sukses Tbk,true,2017-05-10
+CSMI,PT Cipta Selera Murni Tbk.,true,2020-04-09
+CSRA,PT Cisadane Sawit Raya Tbk.,true,2020-01-09
+CTBN,Citra Tubindo Tbk,true,1989-11-28
+CTRA,Ciputra Development Tbk,true,1994-03-28
+CTTH,Citatah Tbk,true,1996-07-03
+CUAN,PT Petrindo Jaya Kreasi Tbk,true,2023-03-08
+CYBR,PT ITSEC Asia Tbk.,true,2023-08-08
+DAAZ,PT Daaz Bara Lestari Tbk,true,2024-11-11
+DADA,PT Diamond Citra Propertindo Tbk.,true,2020-02-14
+DART,Duta Anggada Realty Tbk,true,1990-05-08
+DATA,PT Remala Abadi Tbk,true,2024-05-07
+DAYA,PT Duta Intidaya Tbk.,true,2016-06-28
+DCII,PT DCI Indonesia Tbk,true,2021-01-06
+DEAL,PT Dewata Freightinternational Tbk.,true,2018-11-11
+DEFI,Danasupra Erapacific Tbk,true,2001-07-06
+DEPO,PT Caturkarda Depo Bangunan Tbk,true,2021-11-25
+DEWA,Darma Henwa Tbk,true,2007-09-26
+DEWI,PT Dewi Shri Farmindo Tbk,true,2022-07-18
+DFAM,PT Dafam Property Indonesia Tbk,true,2018-04-27
+DGIK,Nusa Konstruksi EnjiniringTbk,true,1970-01-01
+DGNS,PT Diagnos Laboratorium Utama Tbk,true,2021-01-15
+DGWG,PT Delta Giri Wacana Tbk,true,2025-01-13
+DIGI,PT Arkadia Digital Media Tbk,true,2018-09-18
+DILD,Intiland Development Tbk,true,1991-09-04
+DIVA,PT Distribusi Voucher Nusantara Tbk,true,2018-11-27
+DKFT,Central Omega Resources Tbk,true,1997-11-21
+DKHH,PT Cipta Sarana Medika Tbk,true,2025-05-08
+DLTA,Delta Djakarta Tbk,true,1984-02-27
+DMAS,PT Puradelta Lestari Tbk.,true,2015-05-29
+DMMX,PT Digital Mediatama Maxima Tbk,true,2019-10-21
+DMND,PT Diamond Food Indonesia Tbk.,true,2020-01-22
+DNAR,PT Bank Oke Indonesia Tbk.,true,2014-07-11
+DNET,PT Indoritel Makmur Internasional Tbk.,true,2000-12-11
+DOID,PT BUMA Internasional Grup Tbk,true,2001-06-15
+DOOH,PT Era Media Sejahtera Tbk,true,2023-05-08
+DOSS,PT Global Sukses Digital Tbk,true,2024-08-07
+DPNS,Duta Pertiwi Nusantara Tbk,true,1990-08-08
+DPUM,PT Dua Putra Utama Makmur Tbk.,true,2015-12-08
+DRMA,PT Dharma Polimetal Tbk,true,2021-12-20
+DSFI,Dharma Samudera Fishing Ind. Tbk,true,2000-03-24
+DSNG,PT Dharma Satya Nusantara Tbk.,true,2013-06-14
+DSSA,Dian Swastatika Sentosa Tbk,true,2009-12-10
+DUTI,Duta Pertiwi Tbk,true,1994-11-02
+DVLA,Darya-Varia Laboratoria Tbk,true,1994-11-11
+DWGL,PT Dwi Guna Laksana Tbk,true,2017-12-13
+DYAN,PT Dyandra Media International Tbk.,true,2013-03-25
+EAST,PT Eastparc Hotel Tbk,true,2019-07-09
+ECII,PT Electronic City Indonesia Tbk.,true,2013-07-03
+EDGE,PT Indointernet Tbk.,true,2021-02-08
+EKAD,Ekadharma International Tbk,true,1990-08-14
+ELIT,PT Data Sinergitama Jaya Tbk,true,2023-01-06
+ELPI,PT Pelayaran Nasional Ekalya Purnamasari Tbk,true,2022-08-08
+ELSA,Elnusa Tbk,true,2008-02-06
+ELTY,Bakrieland Development Tbk,true,1995-10-30
+EMAS,PT Merdeka Gold Resources Tbk,true,2025-09-23
+EMDE,Megapolitan Developments Tbk,true,2011-01-12
+EMMI,PT Esa Medika Mandiri Tbk,true,2026-07-08
+EMTK,Elang Mahkota Teknologi Tbk,true,1970-01-01
+ENAK,PT Champ Resto Indonesia Tbk,true,2022-02-08
+ENRG,Energi Mega Persada Tbk,true,1970-01-01
+ENZO,PT Morenzo Abadi Perkasa Tbk,true,2020-09-14
+EPAC,PT Megalestari Epack Sentosaraya Tbk.,true,2020-07-01
+EPMT,Enseval Putera Megatrading Tbk,true,1994-08-01
+ERAA,Erajaya Swasembada Tbk,true,2011-12-14
+ERAL,PT Sinar Eka Selaras Tbk,true,2023-08-08
+ERTX,Eratex Djaja Tbk,true,1990-08-21
+ESIP,PT Sinergi Inti Plastindo Tbk.,true,2019-11-14
+ESSA,ESSA Industries Indonesia Tbk,true,2012-02-01
+ESTA,PT Esta Multi Usaha Tbk.,true,2020-03-09
+ESTI,Ever Shine Textile Industry Tbk,true,1992-10-13
+ETWA,Eterindo Wahanatama Tbk,true,1997-05-16
+EURO,PT Estee Gold Feet Tbk,true,2022-08-08
+EXCL,PT XLSMART Telecom Sejahtera Tbk,true,2005-09-29
+FAPA,PT FAP Agri Tbk,true,2021-01-04
+FAST,PT Fast Food Indonesia Tbk,true,1993-05-11
+FASW,Fajar Surya Wisesa Tbk,true,1994-12-19
+FILM,PT MD Entertainment Tbk,true,2018-08-07
+FIMP,PT Fimperkasa Utama Tbk,true,2021-04-09
+FIRE,PT Alfa Energi Investama Tbk.,true,2017-06-09
+FISH,FKS Multi Agro Tbk,true,2002-01-18
+FITT,PT Fortune Resources Investment Tbk,true,2026-11-24
+FLMC,PT Falmaco Nonwoven Industri Tbk,true,2021-07-08
+FMII,Fortune Mate Indonesia Tbk,true,2000-06-30
+FOLK,PT Multi Garam Utama Tbk.,true,2023-08-07
+FOOD,PT Sentra Food Indonesia Tbk.,true,2019-01-08
+FORE,PT Fore Kopi Indonesia Tbk,true,2025-04-14
+FORU,Fortune Indonesia Tbk,true,2002-01-17
+FPNI,PT Lotte Chemical Titan Tbk.,true,2002-03-21
+FUJI,PT Fuji Finance Indonesia Tbk.,true,2019-07-09
+FUTR,PT Futura Energi Global Tbk,true,2023-02-27
+FWCT,PT Wijaya Cahaya Timber Tbk,true,2023-02-01
+GAMA,Aksara Global Development Tbk,true,2012-07-11
+GDST,Gunawan Dianjaya Steel Tbk,true,2009-12-23
+GDYR,Goodyear Indonesia Tbk,true,1980-12-22
+GEMA,Gema Grahasarana Tbk,true,2002-08-12
+GEMS,Golden Energy Mines Tbk,true,2011-11-17
+GGRM,Gudang Garam Tbk,true,1990-08-27
+GGRP,PT Gunung Raja Paksi Tbk.,true,2019-09-19
+GHON,PT Gihon Telekomunikasi Indonesia Tbk,true,2018-04-09
+GIAA,Garuda Indonesia (Persero) Tbk,true,2011-02-11
+GJTL,Gajah Tunggal Tbk,true,1990-05-08
+GLOB,PT Globe Kita Terang Tbk,true,2012-07-10
+GLVA,PT Galva Technologies Tbk,true,2019-12-23
+GMFI,PT Garuda Maintenance Facility Aero Asia Tbk.,true,2017-10-10
+GMTD,Gowa Makassar Tourism Development Tbk,true,2000-12-11
+GOLD,PT Visi Telekomunikasi Infrastruktur Tbk.,true,2010-07-07
+GOLF,PT Intra GolfLink Resorts Tbk,true,2024-07-08
+GOOD,PT Garudafood Putra Putri Jaya Tbk.,true,2018-10-10
+GOTO,PT GoTo Gojek Tokopedia Tbk,true,2022-04-11
+GPRA,Perdana Gapura Prima Tbk,true,2007-10-10
+GPSO,PT Geoprima Solusi Tbk,true,2021-09-06
+GRIA,PT Ingria Pratama Capitalindo Tbk,true,2023-08-08
+GRPH,PT Griptha Putra Persada Tbk.,true,2024-01-17
+GRPM,PT Graha Prima Mentari Tbk.,true,2023-07-10
+GSMF,Equity Development Investment Tbk,true,1989-10-23
+GTBO,Garda Tujuh Buana Tbk,true,2009-07-09
+GTRA,PT Grahaprima Suksesmandiri Tbk,true,2023-03-30
+GTSI,PT GTS Internasional Tbk,true,2021-09-08
+GULA,PT Aman Agrindo Tbk,true,2022-08-03
+GUNA,PT Gunanusa Eramandiri Tbk,true,2024-07-09
+GWSA,PT Greenwood Sejahtera Tbk,true,2011-12-23
+GZCO,Gozco Plantations Tbk,true,2008-05-15
+HADE,PT Himalaya Energi Perkasa Tbk,true,2004-04-12
+HAIS,PT Hasnur Internasional Shipping Tbk,true,2021-09-01
+HAJJ,PT Arsy Buana Travelindo Tbk,true,2023-04-05
+HALO,PT Haloni Jane Tbk,true,2023-02-08
+HATM,PT Habco Trans Maritima Tbk,true,2022-07-26
+HBAT,PT Minahasa Membangun Hebat Tbk,true,2023-08-07
+HD,KGI SEKURITAS INDONESIA (HD),true,1753-01-01
+HDFA,Radana Bhaskara Finance Tbk,true,2011-05-10
+HDIT,PT Hensel Davest Indonesia Tbk,true,2019-07-12
+HEAL,PT Medikaloka Hermina Tbk.,true,2018-05-16
+HELI,PT Jaya Trishindo Tbk,true,2018-03-27
+HERO,PT DFI Retail Nusantara Tbk,true,1989-08-21
+HEXA,Hexindo Adiperkasa Tbk,true,1995-02-13
+HGII,PT Hero Global Investment Tbk,true,2025-01-09
+HILL,PT Hillcon Tbk,true,2023-03-01
+HITS,Humpuss Intermoda Transportasi Tbk,true,1997-12-15
+HKMU,PT HK Metals Utama Tbk,true,2018-10-09
+HMSP,HM Sampoerna Tbk,true,1990-08-15
+HOKI,PT Buyung Poetra Sembada Tbk.,true,2017-06-22
+HOME,Hotel Mandarine Regency Tbk,true,2008-07-17
+HOMI,PT Grand House Mulia Tbk,true,2020-09-10
+HOPE,PT Harapan Duta Pertiwi Tbk.,true,2021-05-24
+HOTL,Saraswati Griya Lestari Tbk,true,2013-01-10
+HRME,PT Menteng Heritage Realty Tbk.,true,2019-04-12
+HRTA,PT Hartadinata Abadi Tbk,true,2017-06-21
+HRUM,Harum Energy Tbk,true,2010-10-06
+HUMI,PT Humpuss Maritim Internasional Tbk,true,2023-08-09
+HYGN,PT Ecocare Indo Pasifik Tbk.,true,2024-02-13
+IATA,PT Karya Pacific Energy Tbk,true,2006-09-13
+IBFN,PT Intan Baru Prana Tbk,true,2014-12-22
+IBOS,PT Indo Boga Sukses Tbk,true,2022-04-25
+IBST,Inti Bangun Sejahtera Tbk,true,2012-08-31
+ICBP,Indofood CBP Sukses Makmur Tbk,true,2010-10-07
+ICON,Island Concepts Indonesia Tbk,true,2005-07-08
+IDEA,PT Idea Indonesia Akademi Tbk,true,2021-09-09
+IDPR,PT Indonesia Pondasi Raya Tbk.,true,2015-12-10
+IFII,PT Indonesia Fibreboard Industry Tbk,true,2019-12-10
+IFSH,PT Ifishdeco Tbk.,true,2019-12-05
+IGAR,Champion Pacific Indonesia Tbk,true,1970-01-01
+IIKP,Inti Agri Resources Tbk,true,2002-10-14
+IJEE,PT Integrasi Jaringan Ekosistem,true,1970-01-01
+IKAI,Intikeramik Alamasri Industri Tbk,true,1997-06-04
+IKAN,PT Era Mandiri Cemerlang Tbk,true,2020-02-12
+IKBI,Sumi Indo Kabel Tbk,true,1991-01-21
+IKPM,PT Ikapharmindo Putramas Tbk.,true,2023-11-08
+IMAS,Indomobil Sukses Internasional Tbk,true,1993-11-15
+IMJS,PT Indomobil Multi Jasa Tbk.,true,2013-12-10
+IMPC,PT Impack Pratama Industri Tbk,true,2014-12-17
+INAF,Indofarma Tbk.,true,2001-04-17
+INAI,Indal Aluminium Industry Tbk,true,1994-12-05
+INCF,PT Indo Komoditi Korpora Tbk,true,2016-09-06
+INCI,Intanwijaya Internasional Tbk,true,1990-07-24
+INCO,Vale Indonesia Tbk,true,1970-01-01
+INDF,Indofood Sukses Makmur Tbk,true,1994-07-14
+INDO,PT Royalindo Investa Wijaya Tbk,true,2020-01-13
+INDR,PT Indo-Rama Synthetics Tbk,true,1990-08-03
+INDS,Indospring Tbk,true,1990-08-10
+INDX,Tanah Laut Tbk,true,2001-05-17
+INDY,Indika Energy Tbk,true,2008-06-11
+INET,PT Sinergi Inti Andalan Prima Tbk.,true,2023-07-24
+INKP,Indah Kiat Pulp & Paper Tbk,true,1970-01-01
+INOV,PT Inocycle Technology Group Tbk.,true,2019-07-10
+INPC,Bank Artha Graha Internasional Tbk,true,1990-08-23
+INPP,Indonesian Paradise Property Tbk,true,2004-01-12
+INPS,PT Indah Prakasa Sentosa Tbk.,true,2018-04-06
+INRU,Toba Pulp Lestari Tbk,true,1990-06-18
+INTA,Intraco Penta Tbk,true,1993-08-23
+INTD,Inter-Delta Tbk,true,1989-12-18
+INTP,Indocement Tunggal Prakarsa Tbk,true,1989-12-05
+IOTF,PT Sumber Sinergi Makmur Tbk,true,2023-10-06
+IPAC,PT Era Graharealty Tbk,true,2021-06-30
+IPCC,PT Indonesia Kendaraan Terminal Tbk.,true,2018-07-09
+IPCM,PT Jasa Armada Indonesia Tbk.,true,2017-12-22
+IPOL,Indopoly Swakarsa Industry Tbk,true,2010-07-09
+IPPE,PT Indo Pureco Pratama Tbk,true,2021-12-09
+IPTV,PT MNC Vision Networks Tbk.,true,2019-07-08
+IRRA,PT Itama Ranoraya Tbk.,true,2019-10-15
+IRSX,PT Folago Global Nusantara Tbk,true,2023-02-07
+ISAP,PT Isra Presisi Indonesia Tbk,true,2022-12-09
+ISAT,PT Indosat Tbk,true,1994-10-19
+ISEA,PT Indo American Seafoods Tbk,true,2024-07-08
+ISSP,PT Steel Pipe Industry of Indonesia Tbk,true,2013-02-22
+ITIC,PT Indonesian Tobacco Tbk.,true,2019-07-04
+ITMA,SUMBER ENERGI ANDALAN Tbk,true,1990-12-10
+ITMG,Indo Tambangraya Megah Tbk,true,2007-12-18
+JARR,PT Jhonlin Agro Raya Tbk,true,2022-08-04
+JAST,PT Jasnita Telekomindo Tbk.,true,2019-05-16
+JATI,PT Informasi Teknologi Indonesia Tbk.,true,2023-05-08
+JAWA,Jaya Agra Wattie Tbk,true,2011-05-30
+JAYA,PT Armada Berjaya Trans Tbk.,true,2019-02-21
+JECC,Jembo Cable Company Tbk,true,1992-11-18
+JECX,PT Nitrasanata Dharma Tbk,true,2026-07-07
+JELI,PT Niramas Utama Tbk,true,2026-07-07
+JGLE,PT Graha Andrasentra Propertindo Tbk.,true,2016-06-29
+JIHD,Jakarta International Hotels & Development Tbk,true,1984-02-29
+JKON,Jaya Konstruksi Manggala Pratama Tbk,true,2007-12-04
+JMAS,PT Asuransi Jiwa Syariah Jasa Mitra Abadi Tbk,true,2017-12-18
+JPFA,JAPFA Comfeed Indonesia Tbk,true,1989-10-23
+JRPT,Jaya Real Property Tbk,true,1994-06-29
+JSKY,PT Sky Energy Indonesia Tbk.,true,2018-03-28
+JSMR,PT Jasa Marga Tbk,true,2007-11-12
+JSPT,Jakarta Setiabudi Internasional Tbk,true,1998-01-12
+JTPE,Jasuindo Tiga Perkasa Tbk,true,2002-04-16
+KAEF,PT Kimia Farma (Persero) Tbk,true,2001-07-04
+KAQI,PT Jantra Grupo Indonesia Tbk,true,2025-03-10
+KARW,Meratus Jasa Prima Tbk,true,1994-12-20
+KAYU,PT Darmi Bersaudara Tbk.,true,2019-07-04
+KBAG,PT Karya Bersama Anugerah Tbk,true,2020-04-08
+KBLI,KMI Wire and Cable Tbk,true,1992-07-06
+KBLM,Kabelindo Murni Tbk,true,1992-06-01
+KBLV,First Media Tbk,true,2000-02-25
+KBRI,Kertas Basuki Rachmat Indonesia Tbk,true,2008-07-11
+KDSI,Kedawung Setia Industrial Tbk,true,1996-07-29
+KDTN,PT Puri Sentul Permai Tbk,true,2022-11-09
+KEEN,PT Kencana Energi Lestari Tbk.,true,2019-09-02
+KEJU,PT Mulia Boga Raya Tbk,true,2019-11-25
+KETR,PT Ketrosden Triasmitra Tbk,true,2021-01-11
+KIAS,Keramika Indonesia Assosiasi Tbk,true,1994-12-08
+KICI,Kedaung Indah Can Tbk,true,1993-10-28
+KIJA,Kawasan Industri Jababeka Tbk,true,1995-01-10
+KING,PT Hoffmen Cleanindo Tbk,true,2023-02-16
+KINO,PT Kino Indonesia Tbk,true,2015-12-11
+KIOS,PT Kioson Komersial Indonesia Tbk.,true,2017-10-05
+KJEN,PT Krida Jaringan Nusantara Tbk.,true,2019-07-01
+KKES,PT Kusuma Kemindo Sentosa Tbk,true,2022-08-08
+KKGI,Resource Alam Indonesia Tbk,true,1991-07-01
+KLAS,PT Pelayaran Kurnia Lautan Semesta Tbk,true,2023-06-12
+KLBF,Kalbe Farma Tbk,true,1991-07-30
+KLIN,PT Klinko Karya Imaji Tbk,true,2022-08-09
+KMDS,PT Kurniamitra Duta Sentosa Tbk.,true,2020-09-07
+KMTR,PT Kirana Megatara Tbk.,true,2017-06-19
+KOBX,Kobexindo Tractors Tbk,true,2012-07-05
+KOCI,PT Kokoh Exa Nusantara,true,2023-10-07
+KOIN,Kokoh Inti Arebama Tbk,true,2008-04-09
+KOKA,PT Koka Indonesia Tbk.,true,2023-10-11
+KONI,Perdana Bangun Pusaka Tbk,true,1995-08-22
+KOPI,PT Mitra Energi Persada Tbk,true,2015-05-04
+KOTA,PT DMS Propertindo Tbk.,true,2019-07-09
+KPIG,MNC Tourism Indonesia Tbk,true,2000-03-30
+KRAS,Krakatau Steel (Persero) Tbk,true,2010-11-10
+KREN,PT Quantum Clovera Investama Tbk.,true,2002-06-28
+KRYA,PT Bangun Karya Perkasa Jaya Tbk,true,2022-07-25
+KSIX,PT Kentanix Supra International Tbk,true,2025-01-08
+KUAS,PT Ace Oldfields Tbk,true,2021-10-25
+LABA,PT Green Power Group Tbk,true,2021-06-10
+LABS,PT UBC Medical Indonesia Tbk,true,2024-07-10
+LAJU,PT Jasa Berdikari Logistics Tbk,true,2023-01-27
+LAND,PT Trimitra Propertindo Tbk.,true,2018-08-23
+LAPD,PT JSI Sinergi Internasional Tbk,true,2001-07-17
+LCKM,PT LCK Global Kedaton Tbk,true,2018-01-16
+LEAD,PT Logindo Samudramakmur Tbk.,true,2013-12-11
+LFLO,PT Imago Mulia Persada Tbk,true,2021-04-07
+LIFE,PT MSIG Life Insurance Indonesia Tbk.,true,2019-07-09
+LINK,PT Link Net Tbk.,true,2014-06-02
+LION,Lion Metal Works Tbk,true,1993-08-20
+LIVE,PT Homeco Victoria Makmur Tbk,true,2024-02-12
+LMAX,PT Lupromax Pelumas Indonesia Tbk.,true,2023-08-09
+LMPI,Langgeng Makmur Industri Tbk,true,1994-10-17
+LMSH,Lionmesh Prima Tbk,true,1990-06-04
+LOPI,PT Logisticsplus International Tbk,true,2023-10-11
+LPCK,Lippo Cikarang Tbk,true,2026-11-23
+LPGI,Lippo General Insurance Tbk,true,1997-07-22
+LPIN,Multi Prima Sejahtera Tbk,true,1990-02-05
+LPKR,Lippo Karawaci Tbk,true,1996-06-28
+LPLI,Star Pacific Tbk,true,1989-10-23
+LPPF,PT MDS Retailing Tbk,true,1989-10-09
+LPPS,PT Lenox Pasifik Investama Tbk,true,1994-03-28
+LRNA,PT Eka Sari Lorena Transport Tbk.,true,2014-04-15
+LSIP,PP London Sumatra Indonesia Tbk,true,1996-07-05
+LTLS,PT Lautan Luas Tbk,true,1997-07-21
+LUCK,PT Sentral Mitra Informatika Tbk.,true,2018-11-28
+LUCY,PT Lima Dua Lima Tiga Tbk,true,2021-05-05
+MAGP,Multi Agro Gemilang Plantation Tbk,true,2013-01-16
+MAHA,PT Mandiri Herindo Adiperkasa Tbk,true,2023-07-25
+MAIN,Malindo Feedmill Tbk,true,2006-02-10
+MANG,PT Manggung Polahraya Tbk,true,2024-01-11
+MAPA,PT Map Aktif Adiperkasa Tbk,true,2018-07-05
+MAPB,PT Map Boga Adiperkasa Tbk,true,2017-06-21
+MAPI,PT Mitra Adiperkasa Tbk,true,2004-11-10
+MARI,PT Mahaka Radio Integra Tbk.,true,2016-02-11
+MARK,PT Mark Dynamics Indonesia Tbk.,true,2017-07-12
+MASB,PT Bank Multiarta Sentosa Tbk,true,2021-06-30
+MAXI,PT Maxindo Karya Anugerah Tbk,true,2023-06-12
+MAYA,PT Bank Mayapada Internasional Tbk,true,1997-08-29
+MBAP,PT Mitrabara Adiperdana Tbk,true,2014-07-10
+MBMA,PT Merdeka Battery Materials Tbk,true,2023-04-18
+MBSS,Mitrabahtera Segara Sejati Tbk,true,2011-04-06
+MBTO,Martina Berto Tbk,true,2011-01-13
+MCAS,PT M Cash Integrasi Tbk,true,2017-11-01
+MCOL,PT Prima Andalan Mandiri Tbk,true,2021-09-07
+MCOR,PT Bank China Construction Bank Indonesia Tbk,true,2007-07-03
+MDIA,PT Intermedia Capital Tbk.,true,2014-04-11
+MDIY,PT Daya Intiguna Yasa Tbk,true,2024-12-19
+MDKA,PT Merdeka Copper Gold Tbk.,true,2015-06-19
+MDKI,PT Emdeki Utama Tbk,true,2017-09-25
+MDLA,PT Medela Potentia Tbk,true,2025-04-15
+MDLN,PT Modernland Realty Tbk.,true,1993-01-18
+MDRN,Modern Internasional Tbk,true,1991-07-16
+MEDC,PT Medco Energi Internasional Tbk,true,1994-10-12
+MEDS,PT Hetzer Medical Indonesia Tbk,true,2022-08-10
+MEGA,Bank Mega Tbk,true,2000-04-17
+MEJA,PT Harta Djaya Karya Tbk,true,2024-02-12
+MENN,PT Menn Teknologi Indonesia Tbk.,true,2023-04-18
+MERI,PT Merry Riana Edukasi Tbk,true,2025-07-10
+MERK,Merck Tbk,true,1981-07-23
+META,Nusantara Infrastructure Tbk,true,2001-07-18
+MFMI,Multifiling Mitra Indonesia Tbk,true,2010-12-29
+MGLV,PT NexAI Digital Infrastruktur Tbk,true,2021-06-08
+MGNA,PT Magna Investama Mandiri Tbk,true,2014-07-08
+MGRO,PT Mahkota Group Tbk.,true,2018-07-12
+MHKI,PT Multi Hanna Kreasindo Tbk,true,2024-04-16
+MICE,Multi Indocitra Tbk,true,2005-12-21
+MIDI,Midi Utama Indonesia Tbk,true,2010-11-30
+MIKA,PT Mitra Keluarga Karyasehat Tbk.,true,2015-03-24
+MINA,PT Sanurhasta Mitra Tbk.,true,2017-04-28
+MINE,PT Sinar Terang Mandiri Tbk,true,2025-03-10
+MIRA,Mitra International Resources Tbk,true,1970-01-01
+MITI,Mitra Investindo Tbk,true,1997-07-16
+MKAP,PT Multikarya Asia Pasifik Raya Tbk,true,2024-02-12
+MKNT,PT Remitra Global International Tbk,true,2015-10-26
+MKPI,Metropolitan Kentjana Tbk,true,2009-07-10
+MKTR,PT Menthobi Karyatama Raya Tbk,true,2022-11-08
+MLBI,Multi Bintang Indonesia Tbk,true,1981-12-15
+MLIA,Mulia Industrindo Tbk,true,1994-01-17
+MLPL,Multipolar Tbk,true,1989-11-06
+MLPT,PT Multipolar Technology Tbk.,true,2013-07-08
+MMIX,PT Multi Medika Internasional Tbk,true,2022-12-06
+MMLP,PT Mega Manunggal Property Tbk.,true,2015-06-12
+MNCN,Media Nusantara Citra Tbk,true,2007-06-22
+MOLI,PT Madusari Murni Indah Tbk.,true,2018-08-30
+MORA,PT Ekamas Mora Republik Tbk,true,2022-08-08
+MPIX,PT Mitra Pedagang Indonesia Tbk.,true,2024-02-07
+MPMF,PT JACCS Mitra Pinasthika Mustika Finance Indonesia,true,1970-01-01
+MPMX,PT Mitra Pinasthika Mustika Tbk.,true,2013-05-29
+MPOW,PT Megapower Makmur Tbk.,true,2017-07-05
+MPPA,Matahari Putra Prima Tbk,true,1992-12-21
+MPRO,PT Maha Properti Indonesia Tbk.,true,2018-10-09
+MPXL,PT MPX Logistics International Tbk,true,2023-05-09
+MRAT,Mustika Ratu Tbk,true,1995-07-27
+MREI,Maskapai Reasuransi Indonesia Tbk,true,1989-09-04
+MSIE,PT Multisarana Intan Eduka Tbk,true,2023-08-10
+MSIN,PT MNC Digital Entertainment Tbk,true,2018-06-08
+MSJA,PT Multi Spunindo Jaya Tbk.,true,2024-01-10
+MSKY,MNC Sky Vision Tbk,true,2012-07-09
+MSTI,PT Mastersystem Infotama Tbk.,true,2023-11-08
+MTDL,Metrodata Electronics Tbk,true,1990-04-09
+MTEL,PT Dayamitra Telekomunikasi Tbk,true,2021-11-22
+MTFN,Capitalinc Investment Tbk,true,1990-04-16
+MTLA,Metropolitan Land Tbk,true,2011-06-20
+MTMH,PT Murni Sadar Tbk,true,2022-04-20
+MTPS,PT Meta Epsi Tbk.,true,2019-04-10
+MTSM,Metro Realty Tbk,true,1992-01-08
+MTWI,PT Malacca Trust Wuwungan Insurance Tbk.,true,2017-10-12
+MUTU,PT Mutuagung Lestari Tbk,true,2023-08-09
+MYOH,Samindo Resources Tbk,true,2000-07-27
+MYOR,Mayora Indah Tbk,true,1990-07-04
+MYTX,PT Asia Pacific Investama Tbk.,true,1989-10-10
+NAIK,PT Adiwarna Anugerah Abadi Tbk,true,2024-11-13
+NANO,PT Nanotech Indonesia Global Tbk,true,2022-03-10
+NASA,PT Andalan Perkasa Abadi Tbk,true,2017-08-07
+NASI,PT Wahana Inti Makmur Tbk,true,2021-12-13
+NATO,PT Olympus Strategic Indonesia Tbk,true,2019-01-18
+NAYZ,PT Hassana Boga Sejahtera Tbk,true,2023-02-06
+NCKL,PT Trimegah Bangun Persada Tbk.,true,2023-04-12
+NELY,Pelayaran Nelly Dwi Putri Tbk,true,2012-10-11
+NEST,PT Esta Indonesia Tbk,true,2024-08-08
+NETV,PT MDTV Media Technologies Tbk,true,2022-01-26
+NFCX,PT NFC Indonesia Tbk,true,2018-07-12
+NICE,PT Adhi Kartiko Pratama Tbk,true,2024-01-09
+NICK,PT Charnic Capital Tbk.,true,2018-05-02
+NICL,PT PAM Mineral Tbk,true,2021-07-09
+NIKL,Pelat Timah Nusantara Tbk,true,2009-12-14
+NINE,PT Techno9 Indonesia Tbk,true,2022-12-05
+NIRO,City Retail Developments Tbk,true,2012-09-13
+NISP,PT Bank OCBC NISP Tbk,true,1994-10-20
+NOBU,PT Bank Nationalnobu Tbk.,true,2013-05-20
+NPGF,PT Nusa Palapa Gemilang Tbk,true,2021-04-14
+NRCA,PT Nusa Raya Cipta Tbk.,true,2013-06-27
+NSSS,PT Nusantara Sawit Sejahtera Tbk,true,2023-03-10
+NTBK,PT Nusatama Berkah Tbk,true,2022-02-09
+NUSA,PT Sinergi Megah Internusa Tbk,true,2018-07-12
+NZIA,"PT Nusantara Almazia, Tbk.",true,2019-09-25
+OASA,PT Maharaksa Biru Energi Tbk,true,2016-07-18
+OBAT,PT Brigit Biofarmaka Teknologi Tbk,true,2025-01-13
+OBMD,PT OBM Drilchem Tbk,true,2021-12-08
+OCAP,ONIX CAPITAL Tbk,true,2003-10-10
+OILS,PT Indo Oil Perkasa Tbk,true,2021-09-06
+OKAS,Ancora Indonesia Resources Tbk,true,1970-01-01
+OLIV,PT Atlas Nexus Group Tbk,true,2022-05-17
+OMED,PT Jayamas Medica Industri Tbk,true,2022-11-08
+OMRE,Indonesia Prima Property Tbk,true,1994-08-22
+OPMS,PT Optima Prima Metal Sinergi Tbk.,true,2019-09-23
+PACK,PT Abadi Nusantara Hijau Investama Tbk,true,2023-02-08
+PADA,PT Personel Alih Daya Tbk,true,2022-12-08
+PADI,Minna Padi Investama Sekuritas Tbk,true,2012-01-09
+PALM,PT Provident Investasi Bersama Tbk,true,2012-10-08
+PAMG,PT Bima Sakti Pertiwi Tbk,true,2019-07-05
+PANI,PT Pantai Indah Kapuk Dua Tbk.,true,2018-09-18
+PANR,Panorama Sentrawisata Tbk,true,2001-09-18
+PANS,Panin Sekuritas Tbk,true,2000-05-31
+PART,PT Cipta Perdana Lancar Tbk,true,2024-07-05
+PBID,PT Panca Budi Idaman Tbk,true,2017-12-13
+PBRX,Pan Brothers Tbk,true,1990-08-16
+PBSA,PT Paramita Bangun Sarana Tbk,true,2016-09-28
+PCAR,PT Prima Cakrawala Abadi Tbk,true,2017-12-29
+PDES,Destinasi Tirta Nusantara Tbk,true,2008-07-08
+PDPP,PT Primadaya Plastisindo Tbk,true,2022-11-09
+PEGE,PT Panca Global Kapital Tbk.,true,2005-06-24
+PEHA,PT Phapros Tbk,true,2018-12-26
+PEVE,PT Penta Valent Tbk,true,2023-01-24
+PGAS,PT Perusahaan Gas Negara (Persero) Tbk,true,2003-12-15
+PGEO,PT Pertamina Geothermal Energy Tbk,true,2023-02-24
+PGJO,PT Bahtera Bumi Raya Tbk,true,2020-01-08
+PGLI,Pembangunan Graha Lestari Indah Tbk,true,2000-04-05
+PGUN,PT Pradiksi Gunatama Tbk,true,2020-07-07
+PICO,Pelangi Indah Canindo Tbk,true,1996-09-23
+PIPA,PT Oxala Energy International Tbk,true,2023-04-10
+PJAA,Pembangunan Jaya Ancol Tbk,true,2004-07-02
+PJHB,PT Pelayaran Jaya Hidup Baru Tbk,true,2025-11-06
+PKPK,Paragon Karya Perkasa Tbk,true,2007-07-11
+PLAN,PT Planet Properindo Jaya Tbk,true,2020-09-15
+PLIN,Plaza Indonesia Realty Tbk,true,1992-06-15
+PMJS,PT Putra Mandiri Jembar Tbk,true,2019-12-18
+PMMP,PT Panca Mitra Multiperdana Tbk.,true,2020-12-18
+PMUI,PT Prima Multi Usaha Indonesia Tbk,true,2025-07-10
+PNBN,Bank Pan Indonesia Tbk,true,1982-12-29
+PNBS,PT Bank Panin Dubai Syariah Tbk.,true,2014-01-15
+PNGO,PT AEP Pinago Plantations Tbk,true,2020-08-31
+PNIN,Paninvest Tbk,true,1983-09-20
+PNLF,Panin Financial Tbk,true,1983-06-14
+PNSE,Pudjiadi & Sons Tbk,true,1990-05-01
+POLA,PT Pool Advista Finance Tbk.,true,2018-11-16
+POLI,PT Pollux Hotels Group Tbk,true,2019-01-10
+POLL,PT Pollux Properties Indonesia Tbk.,true,2018-07-11
+POLU,PT Golden Flower Tbk.,true,2019-06-26
+POLY,Asia Pacific Fibers Tbk,true,1991-03-12
+POOL,Pool Advista Indonesia Tbk,true,1991-05-20
+PORT,PT Nusantara Pelabuhan Handal Tbk.,true,2017-03-16
+POSA,PT Bliss Properti Indonesia Tbk.,true,2019-05-10
+POST,PT Pos Indonesia (Persero),true,1970-01-01
+POWR,PT Cikarang Listrindo Tbk.,true,2016-06-14
+PPGL,PT Prima Globalindo Logistik Tbk.,true,2020-07-20
+PPRE,PT PP Presisi Tbk.,true,2017-11-24
+PPRI,PT Paperocks Indonesia Tbk.,true,2023-08-08
+PPRO,PT PP Properti Tbk.,true,2015-05-19
+PRAY,PT Famon Awal Bros Sedaya Tbk,true,2022-11-08
+PRDA,PT Prodia Widyahusada Tbk.,true,2016-12-07
+PRDL,PT Prodia Diagnostic Line Tbk,true,2026-07-09
+PRIM,PT Royal Prima Tbk.,true,2018-05-15
+PSAB,J RESOURCES ASIA PASIFIK Tbk,true,2003-04-22
+PSAT,PT Pancaran Samudera Transport Tbk,true,2025-07-08
+PSDN,Prasidha Aneka Niaga Tbk,true,1994-10-18
+PSGO,PT Palma Serasih Tbk.,true,2019-11-25
+PSKT,PT Red Planet Indonesia Tbk,true,1995-09-19
+PSSI,PT IMC Pelita Logistik Tbk,true,2017-12-05
+PTBA,PT Bukit Asam (Persero) Tbk,true,2002-12-23
+PTDU,PT Djasa Ubersakti Tbk,true,2020-12-08
+PTIS,Indo Straits Tbk,true,2011-07-12
+PTMP,PT Mitra Pack Tbk.,true,2023-03-06
+PTMR,PT Master Print Tbk,true,2024-10-08
+PTPP,PP (Persero) Tbk,true,2010-02-09
+PTPS,PT Pulau Subur Tbk.,true,2023-10-09
+PTPW,PT Pratama Widya Tbk.,true,2020-02-07
+PTRO,Petrosea Tbk,true,1990-05-21
+PTSN,Sat Nusapersada Tbk,true,2007-11-08
+PTSP,Pioneerindo Gourmet International Tbk,true,1994-05-30
+PUDP,Pudjiadi Prestige Tbk,true,1994-11-18
+PURA,PT Putra Rajawali Kencana Tbk.,true,2020-01-29
+PURE,PT Trinitan Metals and Minerals Tbk,true,2019-10-09
+PURI,PT Puri Global Sukses Tbk,true,2020-09-08
+PWON,Pakuwon Jati Tbk,true,1989-10-09
+PYFA,PT Pyridam Farma Tbk,true,2001-10-16
+PZZA,PT Sarimelati Kencana Tbk.,true,2018-05-23
+RAAM,PT Tripar Multivision Plus Tbk.,true,2023-05-08
+RAFI,PT Sari Kreasi Boga Tbk,true,2022-08-05
+RAJA,Rukun Raharja Tbk,true,2006-04-19
+RALS,Ramayana Lestari Sentosa Tbk,true,1996-07-24
+RANC,Supra Boga Lestari Tbk,true,2012-06-07
+RANS,PT Rans Entertainmen Indonesia Tbk,true,2026-07-10
+RATU,PT Raharja Energi Cepu Tbk,true,2025-01-08
+RBMS,Ristia Bintang Mahkotasejati Tbk,true,1997-12-19
+RCCC,PT Utama Radar Cahaya Tbk,true,2022-08-02
+RDTX,Roda Vivatex Tbk,true,1990-05-14
+REAL,PT Repower Asia Indonesia Tbk.,true,2019-12-06
+RELF,PT Graha Mitra Asia Tbk.,true,2023-06-22
+RELI,Reliance Sekuritas Indonesia Tbk,true,2005-07-13
+RGAS,PT Kian Santang Muliatama Tbk.,true,2023-11-08
+RICY,Ricky Putra Globalindo Tbk,true,1998-01-22
+RIGS,Rig Tenders Tbk,true,1990-03-05
+RIMO,PT Rimo International Lestari Tbk.,true,2000-11-10
+RISE,PT Jaya Sukses Makmur Sentosa Tbk.,true,2018-07-09
+RLCO,PT Abadi Lestari Indonesia Tbk,true,2025-12-08
+RMKE,PT RMK Energy Tbk,true,2021-12-07
+RMKO,PT Royaltama Mulia Kontraktorindo Tbk.,true,2023-07-31
+ROCK,PT Rockfields Properti Indonesia Tbk.,true,2020-09-10
+RODA,Pikko Land Development Tbk,true,2001-10-22
+RONY,PT Aracord Nusantara Group Tbk,true,2020-04-09
+ROTI,PT Nippon Indosari Corpindo Tbk,true,2010-06-28
+RSCH,PT Charlie Hospital Semarang Tbk.,true,2023-08-28
+RSGK,PT Kedoya Adyaraya Tbk,true,2021-09-08
+RUIS,Radiant Utama Interinsco Tbk,true,2006-07-12
+RUNS,PT Global Sukses Solusi Tbk,true,2021-09-08
+SAFE,Steady Safe Tbk,true,1994-08-15
+SAGE,PT Saptausaha Gemilangindah Tbk,true,2023-03-08
+SAME,Sarana Meditama Metropolitan Tbk,true,2013-01-11
+SAMF,PT Saraswanti Anugerah Makmur Tbk.,true,2020-03-31
+SAPX,PT Satria Antaran Prima Tbk.,true,2018-10-03
+SATU,PT Kota Satu Properti Tbk.,true,2018-11-05
+SBMA,PT Surya Biru Murni Acetylene Tbk,true,2021-09-08
+SCCO,PT Supreme Cable Manufacturing & Commerce Tbk,true,1982-07-20
+SCMA,Surya Citra Media Tbk,true,2002-07-16
+SCNP,PT Selaras Citra Nusantara Perkasa Tbk,true,2020-09-07
+SCPI,PT Organon Pharma Indonesia Tbk,true,1990-06-08
+SDMU,Sidomulyo Selaras Tbk,true,2011-07-12
+SDPC,Millennium Pharmacon International Tbk,true,1990-05-07
+SDRA,PT Bank Woori Saudara Indonesia 1906 Tbk,true,2006-12-15
+SEMA,PT Semacom Integrated Tbk,true,2022-01-10
+SFAN,PT Surya Fajar Capital Tbk,true,2019-06-19
+SGER,PT Sumber Global Energy Tbk.,true,2020-08-10
+SGRO,PT Prime Agri Resources Tbk,true,2007-06-18
+SHID,Hotel Sahid Jaya Tbk,true,1990-05-08
+SHIP,PT Sillo Maritime Perdana Tbk,true,2016-06-16
+SICO,PT Sigma Energy Compressindo Tbk,true,2022-04-08
+SIDO,PT Industri Jamu Dan Farmasi Sido Muncul Tbk,true,2013-12-18
+SILO,PT Siloam International Hospitals Tbk.,true,2013-09-12
+SIMA,Siwani Makmur Tbk,true,1994-06-03
+SIMP,Salim Ivomas Pratama Tbk,true,2011-06-09
+SINI,PT Singaraja Putra Tbk.,true,2019-11-08
+SIPD,PT Sreeya Sewu Indonesia Tbk,true,1996-12-27
+SKBM,Sekar Bumi Tbk,true,2012-09-28
+SKLT,Sekar Laut Tbk,true,1993-09-08
+SKRN,PT Superkrane Mitra Utama Tbk,true,2018-10-11
+SLIS,PT Gaya Abadi Sempurna Tbk,true,2019-10-07
+SMAR,PT Sinar Mas Agro Resources and Technology Tbk,true,1992-11-20
+SMBR,PT Semen Baturaja (Persero) Tbk,true,2013-06-28
+SMCB,PT Solusi Bangun Indonesia Tbk,true,1977-08-10
+SMDM,Suryamas Dutamakmur Tbk,true,1995-10-12
+SMDR,Samudera Indonesia Tbk,true,1999-07-05
+SMGA,PT Sumber Mineral Global Abadi Tbk,true,2024-01-30
+SMGR,Semen Indonesia (Persero) Tbk,true,1991-07-08
+SMIL,PT Sarana Mitra Luas Tbk,true,2023-05-12
+SMKL,PT Satyamitra Kemas Lestari Tbk,true,2019-07-11
+SMKM,PT Sumber Mas Konstruksi Tbk,true,2022-03-09
+SMLE,PT Sinergi Multi Lestarindo Tbk,true,2024-01-10
+SMMA,PT Sinar Mas Multiartha Tbk,true,1995-07-05
+SMMT,GOLDEN EAGLE ENERGY Tbk,true,1997-12-01
+SMRA,PT Summarecon Agung Tbk,true,1990-05-07
+SMRU,SMR Utama Tbk,true,2011-10-10
+SMSM,Selamat Sempurna Tbk,true,1970-01-01
+SNLK,PT Sunter Lakeside Hotel Tbk.,true,2021-03-29
+SOCI,PT Soechi Lines Tbk.,true,2014-12-03
+SOFA,PT Solusi Environment Asia Tbk,true,2020-07-07
+SOHO,PT Soho Global Health Tbk,true,2020-09-08
+SOLA,PT Xolare RCR Energy Tbk,true,2024-05-08
+SONA,Sona Topas Tourism Industry Tbk,true,1992-07-21
+SOSS,PT ALSOK Indonesia Services Tbk,true,2018-11-06
+SOTS,PT Satria Mega Kencana Tbk.,true,2018-12-10
+SOUL,PT Mitra Tirta Buwana Tbk,true,2023-01-06
+SPMA,Suparma Tbk,true,1994-11-16
+SPRE,PT Soraya Berjaya Indonesia Tbk,true,2024-07-03
+SPTO,PT Surya Pertiwi Tbk,true,2018-05-14
+SQMI,Wilton Makmur Indonesia Tbk,true,2004-07-15
+SRAJ,Sejahteraraya Anugrahjaya Tbk,true,2011-04-11
+SRSN,Indo Acidatama Tbk,true,1970-01-01
+SRTG,PT Saratoga Investama Sedaya Tbk.,true,2013-06-26
+SSIA,PT Surya Semesta Internusa Tbk,true,1997-03-27
+SSMS,PT Sawit Sumbermas Sarana Tbk.,true,2013-12-12
+SSTM,Sunson Textile Manufacturer Tbk,true,1997-08-20
+STAA,PT Sumber Tani Agung Resources Tbk,true,2022-03-10
+STAR,PT Buana Artha Anugerah Tbk.,true,2011-07-13
+STRK,PT Lovina Beach Brewery Tbk.,true,2023-10-10
+STTP,PT Siantar Top Tbk,true,1996-12-16
+SULI,PT SLJ Global Tbk,true,1994-03-21
+SUNI,PT Sunindo Pratama Tbk,true,2023-01-09
+SUPA,PT Super Bank Indonesia Tbk,true,2025-12-17
+SUPR,Solusi Tunas Pratama Tbk,true,2011-10-11
+SURE,PT Super Energy Tbk.,true,2018-10-05
+SURI,PT Maja Agung Latexindo Tbk.,true,2023-12-07
+SWAT,PT Sriwahana Adityakarta Tbk.,true,2018-06-08
+SWID,PT Saraswanti Indoland Development Tbk,true,2022-07-07
+TALF,PT Tunas Alfin Tbk,true,2014-01-17
+TAMA,PT Lancartama Sejati Tbk.,true,2020-02-10
+TAMU,PT Pelayaran Tamarin Samudra Tbk.,true,2017-05-10
+TAPG,PT Triputra Agro Persada Tbk.,true,2021-04-12
+TARA,PT Agung Semesta Sejahtera Tbk,true,2014-07-11
+TAXI,Express Transindo Utama Tbk,true,2012-11-02
+TAYS,PT Jaya Swarasa Agung Tbk,true,2021-12-06
+TBIG,PT Tower Bersama Infrastructure Tbk,true,2013-12-13
+TBLA,Tunas Baru Lampung Tbk,true,2000-02-14
+TBMS,Tembaga Mulia Semanan Tbk,true,1990-05-23
+TCID,Mandom Indonesia Tbk,true,1970-01-01
+TCPI,PT Transcoal Pacific Tbk.,true,2018-07-06
+TEBE,PT Dana Brata Luhur Tbk.,true,2019-11-18
+TECH,PT Indosterling Technomedia Tbk,true,2020-06-04
+TFAS,PT Telefast Indonesia Tbk.,true,2019-09-17
+TFCO,Tifico Fiber Indonesia Tbk,true,1980-02-26
+TGKA,Tigaraksa Satria Tbk,true,1990-06-11
+TGRA,PT Terregra Asia Energy,true,2017-05-16
+TGUK,PT Platinum Wahab Nusantara Tbk.,true,2023-07-10
+TIFA,KDB Tifa Finance Tbk,true,2011-07-08
+TINS,PT TIMAH (Persero) Tbk,true,1995-10-19
+TIRA,Tira Austenite Tbk,true,1993-07-27
+TIRT,Tirta Mahakam Resources Tbk,true,1999-12-13
+TKIM,Pabrik Kertas Tjiwi Kimia Tbk,true,1990-04-03
+TLDN,PT Teladan Prima Agro Tbk,true,2022-04-12
+TLKM,PT Telkom Indonesia (Persero) Tbk,true,1995-11-14
+TMAS,PT Temas Tbk.,true,2003-07-09
+TMPO,Tempo Inti Media Tbk,true,1970-01-01
+TNCA,PT Trimuda Nuansa Citra Tbk.,true,2018-06-28
+TOBA,PT TBS Energi Utama Tbk,true,1970-01-01
+TOOL,PT Rohartindo Nusantara Luas Tbk,true,2022-08-09
+TOPS,PT Totalindo Eka Persada Tbk.,true,2017-06-16
+TOSK,PT Topindo Solusi Komunika Tbk.,true,2024-02-07
+TOTL,Total Bangun Persada Tbk,true,1970-01-01
+TOTO,Surya Toto Indonesia Tbk,true,1990-10-30
+TOWR,Sarana Menara Nusantara Tbk,true,2010-03-08
+TPIA,PT Chandra Asri Pacific Tbk,true,2008-05-26
+TPMA,Trans Power Marine Tbk,true,2013-02-20
+TRAM,Trada Alam Minera Tbk.,true,2008-09-10
+TRGU,PT Cerestar Indonesia Tbk,true,2022-07-08
+TRIM,PT Trimegah Sekuritas Indonesia Tbk,true,2000-01-31
+TRIN,PT Perintis Triniti Properti Tbk,true,2020-01-15
+TRIO,Trikomsel Oke Tbk,true,2009-04-14
+TRIS,Trisula International Tbk,true,2012-06-28
+TRJA,PT Transkon Jaya Tbk.,true,2020-08-27
+TRON,PT Teknologi Karya Digital Nusa Tbk.,true,2023-03-08
+TRST,Trias Sentosa Tbk,true,1990-07-02
+TRUE,PT Triniti Dinamik Tbk,true,2021-06-10
+TRUK,PT Guna Timur Raya Tbk.,true,2018-05-23
+TRUS,Trust Finance Indonesia Tbk,true,2002-11-28
+TSPC,Tempo Scan Pacific Tbk,true,1994-06-17
+TUGU,PT Asuransi Tugu Pratama Indonesia Tbk,true,2018-05-28
+TYRE,PT King Tire Indonesia Tbk.,true,2023-05-08
+UANG,PT Pakuan Tbk,true,2020-07-06
+UCID,PT Uni-Charm Indonesia Tbk.,true,2019-12-20
+UDNG,PT Agro Bahari Nusantara Tbk,true,2023-10-31
+UFOE,PT Damai Sejahtera Abadi Tbk,true,2021-02-01
+ULTJ,PT Ultrajaya Milk Industry & Trading Company Tbk,true,1990-07-02
+UNIC,Unggul Indah Cahaya Tbk,true,1989-11-06
+UNIQ,PT Ulima Nitra Tbk,true,2021-03-08
+UNSP,Bakrie Sumatera Plantations Tbk,true,1990-03-06
+UNTD,PT Terang Dunia Internusa Tbk.,true,2024-02-07
+UNTR,United Tractors Tbk,true,1989-09-19
+UNVR,Unilever Indonesia Tbk,true,1982-01-11
+URBN,PT Urban Jakarta Propertindo Tbk.,true,2018-12-10
+UVCR,PT Trimegah Karya Pratama Tbk.,true,2021-07-27
+VAST,PT Vastland Indonesia Tbk,true,2023-02-08
+VERN,PT Verona Indah Pictures Tbk,true,2024-10-08
+VICI,PT Victoria Care Indonesia Tbk,true,2020-12-17
+VICO,PT Victoria Investama Tbk.,true,2013-07-08
+VINS,PT Victoria Insurance Tbk.,true,2015-09-28
+VISI,PT Satu Visi Putra Tbk.,true,2024-02-27
+VIVA,PT Visi Media Asia Tbk,true,2011-11-21
+VKTR,PT VKTR Teknologi Mobilitas Tbk,true,2023-06-19
+VOKS,Voksel Electric Tbk,true,1990-12-20
+VRNA,PT Mizuho Leasing Indonesia Tbk,true,2008-06-25
+VTNY,PT Venteny Fortuna International Tbk,true,2022-12-15
+WAPO,Wahana Pronatural Tbk,true,2001-06-22
+WBSA,PT BSA Logistics Indonesia Tbk,true,2026-04-10
+WEGE,PT Wijaya Karya Bangunan Gedung Tbk.,true,2017-11-30
+WEHA,PT WEHA Transportasi Indonesia Tbk,true,2007-05-31
+WGSH,PT Wira Global Solusi Tbk,true,2021-12-06
+WICO,Wicaksana Overseas International Tbk,true,1994-08-08
+WIDI,PT Widiant Jaya Krenindo Tbk.,true,2023-07-10
+WIFI,PT Solusi Sinergi Digital Tbk,true,2020-12-30
+WIIM,Wismilak Inti Makmur Tbk,true,2012-12-18
+WIKA,PT Wijaya Karya (Persero) Tbk,true,1970-01-01
+WINE,PT Hatten Bali Tbk,true,2023-01-10
+WINR,PT Winner Nusantara Jaya Tbk,true,2022-04-25
+WINS,Wintermar Offshore Marine Tbk,true,2010-11-29
+WIRG,PT WIR ASIA Tbk,true,2022-04-04
+WMPP,PT Widodo Makmur Perkasa Tbk,true,2021-12-06
+WMUU,PT Widodo Makmur Unggas Tbk,true,2021-02-02
+WOMF,PT Wahana Ottomitra Multiartha Tbk,true,2004-12-13
+WOOD,PT Integra Indocabinet Tbk,true,2017-06-21
+WOWS,PT Ginting Jaya Energi Tbk,true,2019-11-08
+WSBP,PT Waskita Beton Precast Tbk.,true,2016-09-20
+WSKT,PT Waskita Karya (Persero) Tbk,true,2012-12-19
+WTON,Wijaya Karya Beton,true,2014-04-08
+XMGB,Reksa Dana Majoris Government Bonds ETF Indonesia,true,1753-01-01
+YELO,PT Yelooo Integra Datanet Tbk.,true,2018-10-29
+YOII,PT Asuransi Digital Bersama Tbk,true,2025-01-08
+YPAS,Yanaprima Hastapersada Tbk,true,2008-03-05
+YULE,Yulie Sekuritas Indonesia Tbk,true,2004-12-10
+YUPI,PT Yupi Indo Jelly Gum Tbk,true,2025-03-25
+ZATA,PT Bersama Zatta Jaya Tbk,true,2022-11-10
+ZBRA,PT Dosni Roha Indonesia Tbk,true,1991-08-01
+ZINC,PT Kapuas Prima Coal Tbk,true,2017-10-16
+ZONE,PT Mega Perintis Tbk.,true,2018-12-12
+ZP,PT MAYBANK SEKURITAS INDONESIA,true,1753-01-01
+ZYRX,PT Zyrexindo Mandiri Buana Tbk,true,2021-03-30

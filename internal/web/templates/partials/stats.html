@@ -1,0 +1,113 @@
+{{define "stats_partial"}}
+<!-- Top 4 KPI Cards (Flat, clean) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+  <div class="bg-card p-4 min-w-0">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-medium text-white/55 uppercase tracking-wider truncate">Market Turnover</div>
+      <span class="text-[11px] text-white/60 font-mono shrink-0">{{if .Overview.TradeDate}}{{.Overview.TradeDate}}{{else}}—{{end}}</span>
+    </div>
+    <div class="mt-2.5 flex items-baseline justify-between gap-2">
+      <div class="text-2xl font-semibold text-white truncate">{{formatCompactIDR .Overview.TotalBuyValue}}</div>
+      <div class="text-xs font-medium text-accent shrink-0">{{formatInt .Overview.TickersCovered}} tickers</div>
+    </div>
+    <div class="mt-1 text-xs text-white/45 truncate">Total Broksum Rows: {{formatInt .Stats.TotalBroksumRows}}</div>
+  </div>
+
+  <div class="bg-card p-4 min-w-0">
+    <div class="text-xs font-medium text-white/55 uppercase tracking-wider truncate">Foreign Net Flow (Asing)</div>
+    <div class="mt-2.5 text-2xl font-semibold truncate {{if isNegative .Overview.ForeignNetValue}}text-rose-400{{else}}text-accent{{end}}">
+      {{formatSignedCompactIDR .Overview.ForeignNetValue}}
+    </div>
+    <div class="mt-1 text-xs text-white/45 truncate">Buy Lot: {{formatInt .Overview.TotalBuyLot}}</div>
+  </div>
+
+  <div class="bg-card p-4 min-w-0">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-medium text-white/55 uppercase tracking-wider truncate">Order Book Pulse</div>
+    </div>
+    <div class="mt-2.5 flex items-baseline justify-between gap-2">
+      <div class="text-2xl font-semibold text-white">{{len .OrderBookPulse}} tracked</div>
+      <span class="text-xs text-white/55 shrink-0">{{formatInt .Stats.ActiveTickers}} active</span>
+    </div>
+    <div class="mt-1 text-xs text-white/45 font-mono truncate">{{formatTimePtr .Stats.LatestOrderBookAt}}</div>
+  </div>
+
+  <div class="bg-card p-4 min-w-0">
+    <div class="flex items-center justify-between gap-2">
+      <div class="text-xs font-medium text-white/55 uppercase tracking-wider truncate">Pipeline &amp; Token</div>
+      {{if and (eq .Token.Status "ACTIVE") (not .Token.IsExpired)}}
+      <span class="text-[11px] font-semibold text-accent shrink-0">ACTIVE</span>
+      {{else}}
+      <span class="text-[11px] font-semibold text-rose-400 shrink-0">{{if .Token.Status}}{{.Token.Status}}{{else}}EXPIRED{{end}}</span>
+      {{end}}
+    </div>
+    <div class="mt-2.5 flex items-center gap-3 text-sm font-semibold">
+      <span class="text-accent">{{formatInt .Stats.LatestDone}} DONE</span>
+      <span class="text-amber-400">{{formatInt .Stats.LatestPending}} PEND</span>
+      <span class="text-rose-400">{{formatInt .Stats.LatestFailed}} FAIL</span>
+    </div>
+    <div class="mt-1 text-xs text-white/45 truncate">{{if .Stats.LatestDate}}{{.Stats.LatestDate}}{{else}}—{{end}} · TTL {{if .Token.TimeRemaining}}{{.Token.TimeRemaining}}{{else}}n/a{{end}}</div>
+  </div>
+</div>
+
+<!-- 2-Column Concise Market Summary -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="bg-card p-4 min-w-0">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-sm font-semibold text-white">Top Active Emitters</h2>
+      <a href="/broksum" class="text-xs text-accent hover:underline shrink-0">Open Broksum &rarr;</a>
+    </div>
+    {{if .Overview.TopActive}}
+    <div class="divide-y divide-white/5">
+      {{range .Overview.TopActive}}
+      <a href="/broksum?ticker={{.Ticker}}&trade_date={{.TradeDate}}" class="flex items-center justify-between gap-3 py-2 hover:bg-white/[0.03] px-1 transition-colors">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-white">{{.Ticker}}</span>
+            {{if .TopBuyer}}<span class="text-[11px] text-accent font-mono">Top: {{.TopBuyer}}</span>{{end}}
+          </div>
+          <div class="text-[11px] text-white/45 truncate">{{if .CompanyName}}{{.CompanyName}}{{else}}{{.BrokerCount}} brokers{{end}}</div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs font-semibold text-white font-mono">{{formatCompactIDR .BuyValue}}</div>
+          <div class="text-[11px] font-mono {{if isNegative .ForeignNet}}text-rose-400{{else}}text-accent{{end}}">{{formatSignedCompactIDR .ForeignNet}}</div>
+        </div>
+      </a>
+      {{end}}
+    </div>
+    {{else}}
+    <div class="py-6 text-center text-xs text-white/45">No broker summary rows captured yet.</div>
+    {{end}}
+  </div>
+
+  <div class="bg-card p-4 min-w-0">
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <h2 class="text-sm font-semibold text-white">Order Book Snapshots</h2>
+      <a href="/orderbook" class="text-xs text-accent hover:underline shrink-0">Open Ladder &rarr;</a>
+    </div>
+    {{if .OrderBookPulse}}
+    <div class="space-y-3">
+      {{range .OrderBookPulse}}
+      {{$chg := pctChange .LastPrice .PrevClose}}
+      {{$bidPct := bidRatioPct .TotalBidLot .TotalAskLot}}
+      <a href="/orderbook?ticker={{.Ticker}}&snapshot_id={{.ID}}" class="block hover:bg-white/[0.03] p-1 transition-colors">
+        <div class="flex items-center justify-between text-xs gap-2">
+          <span class="font-semibold text-white">{{.Ticker}} <span class="font-mono text-white/75 ml-1">{{formatPrice .LastPrice}}</span></span>
+          <span class="font-mono {{if lt $chg 0.0}}text-rose-400{{else}}text-accent{{end}}">{{formatPct $chg}}</span>
+        </div>
+        <div class="mt-1.5 h-1.5 w-full bg-rose-500/40 overflow-hidden">
+          <div class="h-full bg-accent" style="width: {{$bidPct}}%"></div>
+        </div>
+        <div class="mt-1 flex justify-between text-[11px] text-white/45 font-mono">
+          <span>Bid {{formatInt .TotalBidLot}}</span>
+          <span>Ask {{formatInt .TotalAskLot}}</span>
+        </div>
+      </a>
+      {{end}}
+    </div>
+    {{else}}
+    <div class="py-6 text-center text-xs text-white/45">No order book snapshots captured yet.</div>
+    {{end}}
+  </div>
+</div>
+{{end}}

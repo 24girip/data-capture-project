@@ -1,0 +1,38 @@
+{
+  "message": "Successfully retrieved market detector data",
+  "data": {
+    "broker_summary": {
+      "brokers_buy": [
+        {
+          "blot": "2.452322e+06",
+          "blotv": "4.100038e+08",
+          "bval": "3.17002008e+10",
+          "bvalv": "5.17575889e+10",
+          "netbs_broker_code": "AK",
+          "netbs_buy_avg_price": "126.23685170722808",
+          "netbs_date": "20261123",
+          "netbs_stock_code": "BUMI",
+          "type": "Asing",
+          "freq": "3475"
+        }
+      ],
+      "brokers_sell": [
+        {
+          "netbs_broker_code": "ZP",
+          "netbs_date": "20261123",
+          "netbs_sell_avg_price": "125.46097659480354",
+          "netbs_stock_code": "BUMI",
+          "slot": "-2.036391e+06",
+          "slotv": "2.339865e+08",
+          "sval": "-2.55451294e+10",
+          "svalv": "2.93561748e+10",
+          "type": "Asing",
+          "freq": "1955"
+        }
+      ],
+      "symbol": "BUMI"
+    },
+    "from": "2026-11-23",
+    "to": "2026-11-23"
+  }
+}

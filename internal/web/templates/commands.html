@@ -1,0 +1,116 @@
+{{define "content"}}
+<div class="min-w-0">
+  <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-white">Command Runner</h1>
+  <p class="mt-0.5 text-xs text-white/55">Run broksum daily, fast broker-mode backfill, retry, orderbook capture, or migrate with live per-worker output.</p>
+</div>
+
+<section id="command-runner" class="bg-card p-4 md:p-5 space-y-4">
+  <form id="cmd-form"
+        hx-post="/commands/run"
+        hx-target="#command-status-panel"
+        hx-swap="outerHTML"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end bg-surface p-4">
+    <div class="lg:col-span-2 min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Command</label>
+      <select id="cmd-action" name="action" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+        <option value="broksum-daily">broksum daily</option>
+        <option value="broksum-backfill">broksum backfill</option>
+        <option value="broksum-retry">broksum retry</option>
+        <option value="orderbook-capture">orderbook capture</option>
+        <option value="migrate">migrate</option>
+      </select>
+    </div>
+
+    <div data-cmd-group="date" class="min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Date (empty = fast latest)</label>
+      <input type="date" name="date" value="" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div data-cmd-group="range" class="hidden min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">From Date</label>
+      <input type="date" name="from" value="{{.DefaultFrom}}" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div data-cmd-group="range" class="hidden min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">To Date</label>
+      <input type="date" name="to" value="{{.DefaultTo}}" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div data-cmd-group="mode" class="hidden min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Backfill Mode</label>
+      <select name="mode" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+        <option value="auto" selected>Auto (Fast Broker)</option>
+        <option value="broker">Broker (Fast ~20s/day)</option>
+        <option value="ticker">Ticker (Gross + Freq)</option>
+      </select>
+    </div>
+
+    <div data-cmd-group="tickers" class="min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Tickers (CSV, opt.)</label>
+      <input type="text" name="tickers" placeholder="BBCA,BBRI" class="w-full bg-card px-3 py-2 text-sm text-white uppercase placeholder:text-white/35 outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div data-cmd-group="workers" class="min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Workers</label>
+      <input type="number" name="workers" min="1" max="20" value="6" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div data-cmd-group="interval" class="hidden min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Interval (sec)</label>
+      <input type="number" name="interval_sec" min="0" value="0" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+
+    <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-4 pt-1">
+      <label data-cmd-group="recheck" class="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="recheck_zero" class="bg-card text-accent">
+        <span>Recheck 0-row DONE entries</span>
+      </label>
+      <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="all_tickers" class="bg-card text-accent">
+        <span>All Active Tickers</span>
+      </label>
+      <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="mock" checked class="bg-card text-accent">
+        <span>Mock Provider</span>
+      </label>
+      <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="ignore_market_hours" checked class="bg-card text-accent">
+        <span>Ignore Market Hours</span>
+      </label>
+    </div>
+
+    <div class="lg:col-span-2 flex justify-end">
+      <button type="submit" class="w-full sm:w-auto px-4 py-2 bg-accent/20 text-accent hover:bg-accent/30 transition-colors text-sm font-semibold">
+        Execute Command
+      </button>
+    </div>
+  </form>
+
+  {{template "command_status_partial" .Cmd}}
+</section>
+
+<script>
+  (function () {
+    const sel = document.getElementById('cmd-action');
+    if (!sel) return;
+    function syncCommandFields() {
+      const act = sel.value;
+      const show = function (group, on) {
+        document.querySelectorAll('[data-cmd-group="' + group + '"]').forEach(function (el) {
+          el.classList.toggle('hidden', !on);
+        });
+      };
+      show('date', act === 'broksum-daily' || act === 'broksum-retry');
+      show('range', act === 'broksum-backfill');
+      show('mode', act === 'broksum-backfill');
+      show('tickers', act === 'broksum-daily' || act === 'broksum-backfill' || act === 'orderbook-capture');
+      show('recheck', act === 'broksum-daily' || act === 'broksum-backfill');
+      show('workers', act !== 'migrate');
+      show('interval', act === 'orderbook-capture');
+      show('obflags', act === 'orderbook-capture');
+    }
+    sel.addEventListener('change', syncCommandFields);
+    syncCommandFields();
+  })();
+</script>
+{{end}}

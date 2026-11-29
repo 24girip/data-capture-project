@@ -1,0 +1,6 @@
+# .gitignore
+local/
+.env
+stockbit-capture
+stockbit-capture.exe
+*.log

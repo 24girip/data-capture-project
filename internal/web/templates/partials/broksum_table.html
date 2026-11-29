@@ -1,0 +1,131 @@
+{{define "broksum_table_partial"}}
+<!-- Collapsible Captured Dates & Active Header -->
+<div class="bg-card mb-4 min-w-0">
+  <details class="group">
+    <summary class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm cursor-pointer list-none select-none">
+      <div class="text-white/75 min-w-0">
+        Showing <strong class="text-white font-semibold">{{.Ticker}}</strong> on
+        <span class="font-mono font-semibold text-accent">{{if .TradeDate}}{{.TradeDate}}{{else}}—{{end}}</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs text-white/50 font-mono">
+        <span>Sorted by <span class="text-white/80">{{.Filter.SortBy}}</span> ({{.Filter.SortDir}})</span>
+        {{if .Dates}}<span class="text-accent">{{len .Dates}} dates</span>{{end}}
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/55 transition-transform duration-150 group-open:rotate-180 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </summary>
+    {{if .Dates}}
+    <div class="px-4 pb-3 pt-2 border-t border-white/5 flex flex-wrap items-center gap-1.5">
+      <span class="text-[11px] text-white/50 mr-1">{{if .HasTickerDates}}Captured dates for {{.Ticker}}:{{else}}Available market dates:{{end}}</span>
+      {{range .Dates}}
+      <button type="button"
+              onclick="selectBroksumDate('{{.}}')"
+              class="px-2 py-0.5 font-mono text-[11px] transition-colors {{if eq . $.TradeDate}}bg-accent/25 text-accent font-semibold{{else}}bg-surface text-white/70 hover:bg-white/10 hover:text-white{{end}}">
+        {{.}}
+      </button>
+      {{end}}
+    </div>
+    {{end}}
+  </details>
+</div>
+
+<!-- Summary Strip -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Total Buy Value</div>
+    <div class="mt-1 text-lg font-semibold text-accent font-mono truncate">{{formatCompactIDR .TotalBuyValue}}</div>
+    <div class="text-[11px] text-white/50 font-mono truncate">{{formatInt .TotalBuyLot}} lot</div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Total Sell Value</div>
+    <div class="mt-1 text-lg font-semibold text-rose-400 font-mono truncate">{{formatCompactIDR .TotalSellValue}}</div>
+    <div class="text-[11px] text-white/50 font-mono truncate">{{formatInt .TotalSellLot}} lot</div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Foreign Net (Asing)</div>
+    <div class="mt-1 text-lg font-semibold font-mono truncate {{if isNegative .ForeignNet}}text-rose-400{{else}}text-accent{{end}}">{{formatSignedCompactIDR .ForeignNet}}</div>
+    <div class="text-[11px] text-white/50 truncate">Buy minus Sell</div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Matched Brokers</div>
+    <div class="mt-1 text-lg font-semibold text-white font-mono">{{len .Buys}} / {{len .Sells}}</div>
+    <div class="text-[11px] text-white/50 truncate">Buyers / Sellers</div>
+  </div>
+</div>
+
+<!-- Side-by-Side Tables (fixed column widths prevent shifting on filter) -->
+<div class="grid grid-cols-1 {{if eq .Filter.Side "BOTH"}}xl:grid-cols-2{{end}} gap-4 min-w-0">
+  {{if ne .Filter.Side "SELL"}}
+  <div class="bg-card min-w-0">
+    <div class="px-4 py-2.5 bg-accent/15 flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-accent">Top Buyers</h2>
+      <span class="text-xs text-accent/80 font-mono">{{len .Buys}} brokers</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] table-fixed text-xs text-left tabular-nums">
+        <thead class="bg-surface text-[11px] uppercase text-white/55">
+          <tr>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Broker {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Type {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
+            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Lot {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
+            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Value (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Avg {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
+            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Freq {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          {{range .Buys}}
+          <tr class="hover:bg-white/[0.04] transition-colors" title="Gross Value: {{formatIDR .GrossValue}}">
+            <td class="px-2.5 py-1.5 font-semibold text-emerald-300 truncate">{{.BrokerCode}}</td>
+            <td class="px-2.5 py-1.5 text-white/70 truncate">{{.BrokerType}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/90 truncate">{{formatInt .Lot}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono font-medium text-white truncate">{{formatIDR .Value}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/75 truncate">{{formatPrice .AvgPrice}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/55 truncate">{{formatInt .Freq}}</td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="px-4 py-8 text-center text-white/45">No buyer records match your filters for {{.Ticker}} on {{if .TradeDate}}{{.TradeDate}}{{else}}selected date{{end}}.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{end}}
+
+  {{if ne .Filter.Side "BUY"}}
+  <div class="bg-card min-w-0">
+    <div class="px-4 py-2.5 bg-rose-500/15 flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-rose-300">Top Sellers</h2>
+      <span class="text-xs text-rose-300/80 font-mono">{{len .Sells}} brokers</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] table-fixed text-xs text-left tabular-nums">
+        <thead class="bg-surface text-[11px] uppercase text-white/55">
+          <tr>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Broker {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Type {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
+            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Lot {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
+            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Value (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Avg {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
+            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Freq {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          {{range .Sells}}
+          <tr class="hover:bg-white/[0.04] transition-colors" title="Gross Value: {{formatIDR .GrossValue}}">
+            <td class="px-2.5 py-1.5 font-semibold text-rose-300 truncate">{{.BrokerCode}}</td>
+            <td class="px-2.5 py-1.5 text-white/70 truncate">{{.BrokerType}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/90 truncate">{{formatInt .Lot}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono font-medium text-white truncate">{{formatIDR .Value}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/75 truncate">{{formatPrice .AvgPrice}}</td>
+            <td class="px-2.5 py-1.5 text-right font-mono text-white/55 truncate">{{formatInt .Freq}}</td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="px-4 py-8 text-center text-white/45">No seller records match your filters for {{.Ticker}} on {{if .TradeDate}}{{.TradeDate}}{{else}}selected date{{end}}.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}

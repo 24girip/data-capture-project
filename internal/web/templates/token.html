@@ -1,0 +1,62 @@
+{{define "content"}}
+<div class="min-w-0">
+  <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-white">Stockbit Auth Token</h1>
+  <p class="mt-0.5 text-xs text-white/55">Inspect decoded JWT expiration and update the Bearer token in PostgreSQL without restarting the service.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div id="token-status-panel" class="bg-card p-5 min-w-0">
+    {{template "token_status_partial" .}}
+  </div>
+
+  <form hx-post="/token" hx-target="#token-status-panel" hx-swap="innerHTML" class="bg-card p-5 space-y-4 min-w-0">
+    <h2 class="text-base font-semibold text-white">Update Session Token</h2>
+    <div>
+      <label class="block text-xs text-white/55 mb-1 font-medium">Access Token (JWT)</label>
+      <textarea name="access_token" rows="4" required placeholder="eyJhbGciOi..." class="w-full bg-surface px-3 py-2 text-xs font-mono text-white outline-none focus:ring-1 focus:ring-accent"></textarea>
+    </div>
+    <div>
+      <label class="block text-xs text-white/55 mb-1 font-medium">Refresh Token (optional)</label>
+      <input type="text" name="refresh_token" placeholder="Optional refresh token" class="w-full bg-surface px-3 py-2 text-sm font-mono text-white outline-none focus:ring-1 focus:ring-accent">
+    </div>
+    <button type="submit" class="px-4 py-2 bg-accent/20 text-accent hover:bg-accent/30 text-sm font-semibold transition-colors">Save Token to DB</button>
+  </form>
+</div>
+{{end}}
+
+{{define "token_status_partial"}}
+<h2 class="text-base font-semibold text-white mb-4">Current Session Status</h2>
+{{if .Message}}
+<div class="mb-4 px-3.5 py-2 text-xs {{if .IsError}}bg-rose-500/15 text-rose-300{{else}}bg-accent/15 text-accent{{end}}">
+  {{.Message}}
+</div>
+{{end}}
+<dl class="space-y-3 text-sm">
+  <div class="flex justify-between border-b border-white/5 pb-2.5">
+    <dt class="text-white/55">Status</dt>
+    <dd>
+      {{if and (eq .Token.Status "ACTIVE") (not .Token.IsExpired)}}
+        <span class="px-2 py-0.5 text-xs font-semibold bg-accent/20 text-accent">ACTIVE</span>
+      {{else}}
+        <span class="px-2 py-0.5 text-xs font-semibold bg-rose-500/20 text-rose-300">{{if .Token.Status}}{{.Token.Status}}{{else}}EXPIRED{{end}}</span>
+      {{end}}
+    </dd>
+  </div>
+  <div class="flex justify-between border-b border-white/5 pb-2.5">
+    <dt class="text-white/55">Access Token Present</dt>
+    <dd class="font-mono text-white">{{.Token.HasAccessToken}}</dd>
+  </div>
+  <div class="flex justify-between border-b border-white/5 pb-2.5">
+    <dt class="text-white/55">Refresh Token Present</dt>
+    <dd class="font-mono text-white">{{.Token.HasRefreshToken}}</dd>
+  </div>
+  <div class="flex justify-between border-b border-white/5 pb-2.5">
+    <dt class="text-white/55">JWT Expires At</dt>
+    <dd class="font-mono text-xs text-white/85">{{formatTimePtr .Token.ExpiresAt}}</dd>
+  </div>
+  <div class="flex justify-between">
+    <dt class="text-white/55">Time Remaining</dt>
+    <dd class="font-mono text-xs text-white/85">{{if .Token.TimeRemaining}}{{.Token.TimeRemaining}}{{else}}—{{end}}</dd>
+  </div>
+</dl>
+{{end}}

@@ -1,0 +1,118 @@
+{{define "command_status_partial"}}
+<div id="command-status-panel"
+     {{if and .Active (eq .Active.Status "RUNNING")}}
+     hx-get="/partials/command-status"
+     hx-trigger="every 2s"
+     hx-swap="outerHTML"
+     {{end}}
+     class="space-y-4">
+
+  {{if .Notice}}
+  <div class="px-3.5 py-2 text-xs {{if .IsError}}bg-rose-500/15 text-rose-300{{else}}bg-accent/15 text-accent{{end}}">
+    {{.Notice}}
+  </div>
+  {{end}}
+
+  {{if .Active}}
+  {{$pct := progressPct .Active.CompletedJobs .Active.TotalJobs}}
+  <div class="bg-surface p-4 space-y-3 min-w-0">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 min-w-0">
+          {{if eq .Active.Status "RUNNING"}}
+          <span class="px-2 py-0.5 text-[11px] font-semibold bg-accent/20 text-accent animate-pulse shrink-0">RUNNING</span>
+          {{else if eq .Active.Status "COMPLETED"}}
+          <span class="px-2 py-0.5 text-[11px] font-semibold bg-accent/20 text-accent shrink-0">COMPLETED</span>
+          {{else if eq .Active.Status "CANCELED"}}
+          <span class="px-2 py-0.5 text-[11px] font-semibold bg-amber-500/20 text-amber-300 shrink-0">CANCELED</span>
+          {{else}}
+          <span class="px-2 py-0.5 text-[11px] font-semibold bg-rose-500/20 text-rose-300 shrink-0">FAILED</span>
+          {{end}}
+          <span class="text-xs font-mono text-white/85 truncate">{{.Active.CommandLine}}</span>
+        </div>
+        <div class="mt-1 text-xs text-white/55 font-mono break-words">
+          Elapsed: {{.Active.Duration}} · Jobs: {{.Active.CompletedJobs}}/{{.Active.TotalJobs}} ({{$pct}}%) · OK={{.Active.Succeeded}} (Zero={{.Active.ZeroTrade}}) · Fail={{.Active.Failed}} · Rows={{formatInt .Active.RowsWritten}}
+        </div>
+      </div>
+      {{if eq .Active.Status "RUNNING"}}
+      <button type="button"
+              hx-post="/commands/cancel"
+              hx-target="#command-status-panel"
+              hx-swap="outerHTML"
+              class="px-3 py-1.5 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-semibold transition-colors shrink-0">
+        Stop Job
+      </button>
+      {{end}}
+    </div>
+
+    <div class="h-2 w-full bg-white/10 overflow-hidden">
+      <div class="h-full bg-accent transition-all duration-300" style="width: {{$pct}}%"></div>
+    </div>
+
+    {{if .Active.Error}}
+    <div class="text-xs text-rose-300 font-mono bg-rose-500/10 px-3 py-2 break-words">{{.Active.Error}}</div>
+    {{end}}
+
+    {{if .Workers}}
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-white/45 font-medium mb-2">Worker Pool Status</div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {{range .Workers}}
+        <div class="bg-card px-3 py-2 text-xs min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-white">Worker #{{.WorkerID}}</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-semibold shrink-0 {{if eq .State "FETCHING"}}bg-sky-500/20 text-sky-300{{else if eq .State "COOLDOWN"}}bg-amber-500/20 text-amber-300{{else if eq .State "FAILED"}}bg-rose-500/20 text-rose-300{{else if eq .State "DONE"}}bg-accent/20 text-accent{{else}}bg-white/10 text-white/60{{end}}">{{.State}}</span>
+          </div>
+          <div class="mt-1 font-mono text-[11px] text-white/75 truncate">{{if .Ticker}}{{.Ticker}} · {{.TradeDate}}{{else}}Idle{{end}}</div>
+          <div class="mt-1 flex items-center justify-between text-[10px] text-white/50 font-mono">
+            <span>✓{{.Done}} 0:{{.Zero}} ✕{{.Failed}} ↻{{.Retries}}</span>
+            <span>{{formatInt .Rows}} rows</span>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+
+    {{if .Logs}}
+    <div>
+      <div class="text-[11px] uppercase tracking-wider text-white/45 font-medium mb-1.5">Live Execution Log</div>
+      <div class="max-h-52 overflow-y-auto bg-black/50 p-3 font-mono text-[11px] leading-relaxed text-emerald-100/85 space-y-0.5">
+        {{range .Logs}}
+        <div class="whitespace-pre-wrap break-words">{{.}}</div>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .History}}
+  <div>
+    <div class="text-[11px] uppercase tracking-wider text-white/45 font-medium mb-2">Recent Web Runs</div>
+    <div class="overflow-x-auto bg-surface">
+      <table class="w-full text-xs text-left">
+        <thead class="bg-black/25 text-white/50 uppercase text-[10px]">
+          <tr>
+            <th class="px-3 py-2">Command</th>
+            <th class="px-3 py-2">Status</th>
+            <th class="px-3 py-2">Duration</th>
+            <th class="px-3 py-2">Summary</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-white/5">
+          {{range .History}}
+          <tr>
+            <td class="px-3 py-2 font-mono text-white/85 break-all">{{.CommandLine}}</td>
+            <td class="px-3 py-2"><span class="px-1.5 py-0.5 text-[10px] font-semibold {{if eq .Status "COMPLETED"}}bg-accent/20 text-accent{{else if eq .Status "CANCELED"}}bg-amber-500/20 text-amber-300{{else}}bg-rose-500/20 text-rose-300{{end}}">{{.Status}}</span></td>
+            <td class="px-3 py-2 font-mono text-white/65 whitespace-nowrap">{{.Duration}}</td>
+            <td class="px-3 py-2 font-mono text-white/65 break-words">{{if .Summary}}{{.Summary}}{{else}}{{.Error}}{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}

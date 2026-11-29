@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Stockbit Capture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0f1216',
+            card: '#171b21',
+            accent: '#10b981',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.5); }
+    input[type="date"] { color-scheme: dark; }
+  </style>
+</head>
+<body id="appBody" class="min-h-full bg-surface font-sans text-white antialiased">
+  <div id="appShell" class="min-h-screen w-full flex">
+    <!-- Sidebar (Analytics + Operations, Collapsible) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 lg:static z-50 w-64 lg:w-60 shrink-0 bg-zinc-950 -translate-x-full lg:translate-x-0 transition-all duration-200 flex flex-col justify-between">
+      <div>
+        <div class="px-5 py-4 flex items-center justify-between border-b border-white/5">
+          <a href="/" class="flex items-center gap-3 min-w-0">
+            <div class="h-9 w-9 shrink-0 bg-accent/20 flex items-center justify-center">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="text-accent">
+                <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold tracking-tight text-white truncate">Stockbit Capture</div>
+              <div class="text-[11px] text-white/50 truncate">IDX Market Suite</div>
+            </div>
+          </a>
+          <button id="closeSidebar" type="button" aria-label="Close sidebar" class="lg:hidden p-1.5 text-white/60 hover:text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <nav class="p-4 space-y-6">
+          <div>
+            <div class="px-2 text-[11px] uppercase tracking-wider text-white/40 mb-2 font-medium">Analytics</div>
+            <ul class="space-y-1">
+              <li>
+                <a href="/" class="flex items-center justify-between px-3 py-2 text-sm transition-colors {{if eq .Nav "dashboard"}}bg-card text-white font-medium border-l-2 border-accent{{else}}text-white/70 hover:text-white hover:bg-white/5{{end}}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {{if eq .Nav "dashboard"}}text-accent{{else}}text-white/60{{end}}">
+                      <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
+                    </svg>
+                    <span class="truncate">Dashboard</span>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="/broksum" class="flex items-center justify-between px-3 py-2 text-sm transition-colors {{if eq .Nav "broksum"}}bg-card text-white font-medium border-l-2 border-accent{{else}}text-white/70 hover:text-white hover:bg-white/5{{end}}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {{if eq .Nav "broksum"}}text-accent{{else}}text-white/60{{end}}">
+                      <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
+                    </svg>
+                    <span class="truncate">Broker Summary</span>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="/orderbook" class="flex items-center justify-between px-3 py-2 text-sm transition-colors {{if eq .Nav "orderbook"}}bg-card text-white font-medium border-l-2 border-accent{{else}}text-white/70 hover:text-white hover:bg-white/5{{end}}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {{if eq .Nav "orderbook"}}text-accent{{else}}text-white/60{{end}}">
+                      <path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>
+                    </svg>
+                    <span class="truncate">Order Book</span>
+                  </div>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-white/5 text-[11px] text-white/45">
+        IDX Equity Data Capture
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Header -->
+      <header class="px-4 md:px-6 py-3.5 border-b border-white/5 bg-zinc-950/60 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile Sidebar Button -->
+          <button id="openSidebar" type="button" aria-label="Open sidebar" class="lg:hidden p-1.5 text-white/80 hover:text-white hover:bg-white/5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+            </svg>
+          </button>
+
+          <!-- Desktop Sidebar Collapse Toggle -->
+          <button id="desktopSidebarToggle" type="button" aria-label="Toggle sidebar" title="Toggle sidebar" class="hidden lg:inline-flex p-1.5 text-white/75 hover:text-white hover:bg-white/5 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+            </svg>
+          </button>
+
+          <div class="hidden sm:flex items-center gap-2 text-sm min-w-0">
+            <span class="text-white/50 font-medium">{{if isTechNav .Nav}}System{{else}}Analytics{{end}}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/30 shrink-0">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+            <span class="font-semibold text-white truncate">{{.Title}}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- System & Technical Hamburger Icon Only -->
+          <div class="relative" id="systemMenuContainer">
+            <button id="systemMenuBtn" type="button" aria-label="System menu" title="System menu" aria-expanded="false" class="relative inline-flex items-center justify-center p-2 bg-card hover:bg-white/10 text-white/85 hover:text-white transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/>
+              </svg>
+              {{if isTechNav .Nav}}
+              <span class="absolute top-1 right-1 h-2 w-2 bg-accent"></span>
+              {{end}}
+            </button>
+
+            <div id="systemMenuDropdown" class="hidden absolute right-0 mt-1.5 w-60 bg-zinc-950 border border-white/10 shadow-2xl p-1.5 z-50">
+              <div class="px-3 py-1.5 text-[11px] uppercase tracking-wider text-white/40 font-medium">System</div>
+              <a href="/commands" class="flex items-center justify-between px-3 py-2 text-sm {{if eq .Nav "commands"}}bg-accent/15 text-accent font-semibold{{else}}text-white/80 hover:bg-white/5 hover:text-white{{end}}">
+                <span>Command Runner</span>
+                <span class="text-[11px] text-white/45">CLI</span>
+              </a>
+              <a href="/logs" class="flex items-center justify-between px-3 py-2 text-sm {{if eq .Nav "logs"}}bg-accent/15 text-accent font-semibold{{else}}text-white/80 hover:bg-white/5 hover:text-white{{end}}">
+                <span>Capture Logs</span>
+                <span class="text-[11px] text-white/45">Ledger</span>
+              </a>
+              <a href="/tickers" class="flex items-center justify-between px-3 py-2 text-sm {{if eq .Nav "tickers"}}bg-accent/15 text-accent font-semibold{{else}}text-white/80 hover:bg-white/5 hover:text-white{{end}}">
+                <span>Master Tickers</span>
+                <span class="text-[11px] text-white/45">IDX List</span>
+              </a>
+              <a href="/token" class="flex items-center justify-between px-3 py-2 text-sm {{if eq .Nav "token"}}bg-accent/15 text-accent font-semibold{{else}}text-white/80 hover:bg-white/5 hover:text-white{{end}}">
+                <span>Auth Token</span>
+                <span class="text-[11px] text-white/45">JWT</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Body -->
+      <main class="p-4 md:p-6 space-y-6 flex-1 min-w-0">
+        {{template "content" .}}
+      </main>
+    </div>
+  </div>
+
+  <div id="backdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden"></div>
+
+  <script>
+    (function () {
+      const openSidebar = document.getElementById('openSidebar');
+      const closeSidebar = document.getElementById('closeSidebar');
+      const desktopToggle = document.getElementById('desktopSidebarToggle');
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('backdrop');
+
+      function closeMobileSidebar() {
+        if (sidebar) sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+      if (openSidebar && sidebar && backdrop) {
+        openSidebar.addEventListener('click', function () {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        });
+        backdrop.addEventListener('click', closeMobileSidebar);
+      }
+      if (closeSidebar) {
+        closeSidebar.addEventListener('click', closeMobileSidebar);
+      }
+
+      // Desktop collapsible sidebar
+      function applyDesktopCollapse(collapsed) {
+        if (!sidebar) return;
+        sidebar.classList.toggle('lg:hidden', collapsed);
+      }
+      applyDesktopCollapse(localStorage.getItem('sb_sidebar_collapsed') === '1');
+      if (desktopToggle) {
+        desktopToggle.addEventListener('click', function () {
+          const next = localStorage.getItem('sb_sidebar_collapsed') !== '1';
+          localStorage.setItem('sb_sidebar_collapsed', next ? '1' : '0');
+          applyDesktopCollapse(next);
+        });
+      }
+
+      // System hamburger dropdown
+      const sysBtn = document.getElementById('systemMenuBtn');
+      const sysMenu = document.getElementById('systemMenuDropdown');
+      if (sysBtn && sysMenu) {
+        sysBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const open = sysMenu.classList.toggle('hidden');
+          sysBtn.setAttribute('aria-expanded', String(!open));
+        });
+        document.addEventListener('click', function (e) {
+          if (!sysMenu.classList.contains('hidden') && !sysMenu.contains(e.target) && !sysBtn.contains(e.target)) {
+            sysMenu.classList.add('hidden');
+            sysBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') sysMenu.classList.add('hidden');
+        });
+      }
+
+      function formatCompactJS(v) {
+        const abs = Math.abs(v);
+        if (abs >= 1e12) return 'Rp ' + (v / 1e12).toFixed(2) + 'T';
+        if (abs >= 1e9) return 'Rp ' + (v / 1e9).toFixed(2) + 'B';
+        if (abs >= 1e6) return 'Rp ' + (v / 1e6).toFixed(1) + 'M';
+        if (abs >= 1e3) return 'Rp ' + (v / 1e3).toFixed(0) + 'K';
+        return 'Rp ' + Math.round(v);
+      }
+
+      function formatPriceJS(v) {
+        return 'Rp ' + Math.round(v).toLocaleString('en-US');
+      }
+
+      function syncTrendModeButtons(mode) {
+        document.querySelectorAll('[data-trend-mode]').forEach(function (btn) {
+          const active = btn.getAttribute('data-trend-mode') === mode;
+          btn.classList.toggle('bg-white/10', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('font-medium', active);
+          btn.classList.toggle('text-white/60', !active);
+        });
+      }
+
+      window.initStockbitCharts = function () {
+        if (typeof Chart === 'undefined') return;
+        document.querySelectorAll('canvas[data-chart]').forEach(function (el) {
+          const raw = el.getAttribute('data-chart');
+          if (!raw) return;
+          const prev = Chart.getChart(el);
+          if (prev) prev.destroy();
+          let cfg;
+          try {
+            cfg = JSON.parse(raw);
+          } catch (_) {
+            return;
+          }
+          const isBar = cfg.mode === 'brokers';
+          let activeView = cfg;
+          if (!isBar && cfg.views) {
+            let saved = localStorage.getItem('sb_trend_chart_mode') || cfg.defaultView || 'top5';
+            if (!cfg.views[saved]) saved = cfg.defaultView || Object.keys(cfg.views)[0];
+            activeView = cfg.views[saved] || cfg;
+            syncTrendModeButtons(saved);
+          }
+
+          const hasDualAxis = !isBar && activeView.secondaryAxis === 'y1';
+          const secondaryColor = hasDualAxis ? '#38bdf8' : '#f87171';
+          const datasets = [
+            {
+              label: activeView.primaryLabel || 'Primary',
+              data: activeView.primary || [],
+              yAxisID: 'y',
+              borderColor: '#10b981',
+              backgroundColor: isBar ? 'rgba(16, 185, 129, 0.55)' : 'rgba(16, 185, 129, 0.2)',
+              borderWidth: isBar ? 1.5 : 2.5,
+              tension: 0.35,
+              pointRadius: isBar ? 0 : 3,
+              pointBackgroundColor: '#10b981',
+              fill: !isBar
+            }
+          ];
+          if (activeView.secondary && activeView.secondary.length > 0) {
+            datasets.push({
+              label: activeView.secondaryLabel || 'Secondary',
+              data: activeView.secondary,
+              yAxisID: hasDualAxis ? 'y1' : 'y',
+              borderColor: secondaryColor,
+              backgroundColor: isBar ? 'rgba(248, 113, 113, 0.5)' : (hasDualAxis ? 'rgba(56, 189, 248, 0.1)' : 'rgba(248, 113, 113, 0.1)'),
+              borderDash: (isBar || hasDualAxis) ? [] : [5, 5],
+              borderWidth: isBar ? 1.5 : 2,
+              tension: 0.35,
+              pointRadius: isBar ? 0 : 2.5,
+              pointBackgroundColor: secondaryColor,
+              fill: false
+            });
+          }
+
+          const scales = {
+            x: {
+              grid: { display: false },
+              ticks: { color: 'rgba(255,255,255,0.7)', font: { size: 11, family: 'Inter' } }
+            },
+            y: {
+              position: 'left',
+              grid: { color: 'rgba(255,255,255,0.08)' },
+              ticks: {
+                color: 'rgba(255,255,255,0.7)',
+                font: { size: 11, family: 'Inter' },
+                callback: function (v) { return formatCompactJS(v); }
+              }
+            }
+          };
+          if (hasDualAxis) {
+            scales.y1 = {
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: 'rgba(56, 189, 248, 0.85)',
+                font: { size: 11, family: 'Inter' },
+                callback: function (v) { return formatPriceJS(v); }
+              }
+            };
+          }
+
+          new Chart(el, {
+            type: isBar ? 'bar' : 'line',
+            data: {
+              labels: cfg.labels || [],
+              datasets: datasets
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: scales,
+              plugins: {
+                legend: {
+                  labels: { color: 'rgba(255,255,255,0.75)', boxWidth: 10, font: { size: 11, family: 'Inter' } }
+                },
+                tooltip: {
+                  backgroundColor: 'rgba(15, 18, 22, 0.95)',
+                  borderColor: 'rgba(255,255,255,0.15)',
+                  borderWidth: 1,
+                  padding: 10,
+                  callbacks: {
+                    label: function (ctx) {
+                      let name = ctx.dataset.label;
+                      if (cfg.mode === 'brokers') {
+                        const arr = ctx.datasetIndex === 0 ? cfg.primaryNames : cfg.secondaryNames;
+                        if (arr && arr[ctx.dataIndex]) {
+                          name = (ctx.datasetIndex === 0 ? 'Buyer ' : 'Seller ') + arr[ctx.dataIndex];
+                        }
+                      }
+                      const val = ctx.parsed.y || 0;
+                      const formatted = ctx.dataset.yAxisID === 'y1' ? formatPriceJS(val) : formatCompactJS(val);
+                      return name + ': ' + formatted;
+                    }
+                  }
+                }
+              }
+            }
+          });
+        });
+      };
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-trend-mode]');
+        if (!btn) return;
+        const mode = btn.getAttribute('data-trend-mode');
+        if (!mode) return;
+        localStorage.setItem('sb_trend_chart_mode', mode);
+        window.initStockbitCharts();
+      });
+
+      window.applySort = function (formId, col, dir) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        const colEl = form.querySelector('[name="sort_by"]');
+        const dirEl = form.querySelector('[name="sort_dir"]');
+        if (colEl) colEl.value = col;
+        if (dirEl) dirEl.value = dir;
+        if (window.htmx) {
+          htmx.trigger(form, 'submit');
+        } else {
+          form.submit();
+        }
+      };
+
+      window.selectBroksumDate = function (dateStr) {
+        const input = document.getElementById('broksum-date');
+        const form = document.getElementById('broksum-filter');
+        if (input) input.value = dateStr;
+        if (form && window.htmx) {
+          htmx.trigger(form, 'submit');
+        } else if (form) {
+          form.submit();
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', window.initStockbitCharts);
+      document.body.addEventListener('htmx:afterSwap', window.initStockbitCharts);
+    })();
+  </script>
+</body>
+</html>

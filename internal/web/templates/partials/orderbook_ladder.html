@@ -1,0 +1,100 @@
+{{define "orderbook_ladder_partial"}}
+{{if .IsPartial}}
+<select id="ob-snapshot" name="snapshot_id" hx-swap-oob="true" class="w-full bg-surface px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+  <option value="">Latest</option>
+  {{range .Snapshots}}
+  <option value="{{.ID}}" {{if and $.Snapshot (eq .ID $.Snapshot.ID)}}selected{{end}}>#{{.ID}} · {{.Ticker}} · {{formatTime .CapturedAt}}</option>
+  {{end}}
+</select>
+{{end}}
+
+{{if .Snapshot}}
+{{$chg := pctChange .Snapshot.LastPrice .Snapshot.PrevClose}}
+{{$bidRatio := bidRatioPct .Snapshot.TotalBidLot .Snapshot.TotalAskLot}}
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50">Ticker / Last</div>
+    <div class="mt-1 text-lg font-semibold text-white font-mono truncate">
+      {{.Snapshot.Ticker}} · {{formatPrice .Snapshot.LastPrice}}
+      <span class="text-xs ml-1 {{if lt $chg 0.0}}text-rose-400{{else}}text-accent{{end}}">{{formatPct $chg}}</span>
+    </div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50">Prev Close</div>
+    <div class="mt-1 text-lg font-semibold text-white/85 font-mono truncate">{{formatPrice .Snapshot.PrevClose}}</div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50">Total Bid Lot</div>
+    <div class="mt-1 text-lg font-semibold text-accent font-mono truncate">{{formatInt .Snapshot.TotalBidLot}}</div>
+  </div>
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50">Total Ask Lot</div>
+    <div class="mt-1 text-lg font-semibold text-rose-400 font-mono truncate">{{formatInt .Snapshot.TotalAskLot}}</div>
+  </div>
+  <div class="bg-card p-3.5 col-span-2 lg:col-span-1 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50">Captured At</div>
+    <div class="mt-1 text-xs font-mono text-white/80 truncate">{{formatTime .Snapshot.CapturedAt}}</div>
+  </div>
+</div>
+
+<div class="bg-card p-4 mb-4">
+  <div class="flex items-center justify-between text-xs mb-2">
+    <span class="text-accent font-semibold">Bid Depth {{$bidRatio}}%</span>
+    <span class="text-white/50">Order Book Imbalance</span>
+    <span class="text-rose-400 font-semibold">Ask Depth {{sub 100 $bidRatio}}%</span>
+  </div>
+  <div class="h-2 w-full bg-rose-500/45 overflow-hidden">
+    <div class="h-full bg-accent transition-all" style="width: {{$bidRatio}}%"></div>
+  </div>
+</div>
+
+<div class="bg-card overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-surface text-[11px] uppercase text-white/55">
+        <tr>
+          <th class="px-3 py-2.5 text-right text-accent">Bid Queue</th>
+          <th class="px-3 py-2.5 text-right text-accent">Bid Lot</th>
+          <th class="px-3 py-2.5 text-right text-accent border-r border-white/10">Bid Price</th>
+          <th class="px-3 py-2.5 text-left text-rose-400">Ask Price</th>
+          <th class="px-3 py-2.5 text-left text-rose-400">Ask Lot</th>
+          <th class="px-3 py-2.5 text-left text-rose-400">Ask Queue</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5 font-mono">
+        {{range .Ladder}}
+        <tr class="hover:bg-white/[0.04] transition-colors">
+          <td class="px-3 py-2 text-right text-white/55">{{if .HasBid}}{{.BidQueue}}{{else}}—{{end}}</td>
+          <td class="px-3 py-2 text-right text-emerald-300">
+            {{if .HasBid}}
+            <div class="inline-flex items-center justify-end gap-2 w-full">
+              <div class="hidden sm:block h-1.5 bg-accent/35" style="width: {{lotPct .BidLot $.MaxBidLot}}%"></div>
+              <span>{{formatInt .BidLot}}</span>
+            </div>
+            {{else}}—{{end}}
+          </td>
+          <td class="px-3 py-2 text-right font-semibold text-accent border-r border-white/10">{{if .HasBid}}{{formatPrice .BidPrice}}{{else}}—{{end}}</td>
+          <td class="px-3 py-2 text-left font-semibold text-rose-400">{{if .HasAsk}}{{formatPrice .AskPrice}}{{else}}—{{end}}</td>
+          <td class="px-3 py-2 text-left text-rose-300">
+            {{if .HasAsk}}
+            <div class="inline-flex items-center gap-2 w-full">
+              <span>{{formatInt .AskLot}}</span>
+              <div class="hidden sm:block h-1.5 bg-rose-500/35" style="width: {{lotPct .AskLot $.MaxAskLot}}%"></div>
+            </div>
+            {{else}}—{{end}}
+          </td>
+          <td class="px-3 py-2 text-left text-white/55">{{if .HasAsk}}{{.AskQueue}}{{else}}—{{end}}</td>
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="px-4 py-8 text-center text-white/45">Snapshot contains no bid/offer levels.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{else}}
+<div class="bg-card p-6 text-sm text-white/65">
+  No order book snapshot found{{if .Ticker}} for <strong class="text-white">{{.Ticker}}</strong>{{end}}. Run <a href="/commands" class="text-accent hover:underline">Command Runner</a> or CLI <code class="text-white">stockbit-capture orderbook capture --tickers BUMI,BMRI,BBCA --ignore-market-hours --mock</code>.
+</div>
+{{end}}
+{{end}}

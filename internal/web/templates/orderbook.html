@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="min-w-0">
+  <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-white">Order Book Ladder</h1>
+  <p class="mt-0.5 text-xs text-white/55">Point-in-time Bid &amp; Offer depth ladder with 5-second auto-refresh.</p>
+</div>
+
+<form id="ob-form"
+      hx-get="/partials/orderbook"
+      hx-target="#orderbook-result"
+      hx-trigger="submit, change from:#ob-snapshot"
+      class="bg-card p-4 flex flex-wrap items-end gap-4">
+  <div>
+    <label class="block text-xs text-white/55 mb-1 font-medium">Ticker</label>
+    <input type="text" name="ticker" value="{{.Ticker}}" placeholder="BUMI" class="w-32 bg-surface px-3 py-2 text-sm text-white uppercase outline-none focus:ring-1 focus:ring-accent">
+  </div>
+  <div class="min-w-[220px] flex-1 max-w-md">
+    <label class="block text-xs text-white/55 mb-1 font-medium">Snapshot</label>
+    <select id="ob-snapshot" name="snapshot_id" class="w-full bg-surface px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+      <option value="">Latest</option>
+      {{range .Snapshots}}
+      <option value="{{.ID}}" {{if and $.Snapshot (eq .ID $.Snapshot.ID)}}selected{{end}}>#{{.ID}} · {{.Ticker}} · {{formatTime .CapturedAt}}</option>
+      {{end}}
+    </select>
+  </div>
+  <button type="submit" class="px-4 py-2 bg-accent/20 text-accent hover:bg-accent/30 text-sm font-semibold transition-colors">Load Book</button>
+  <label class="inline-flex items-center gap-2 text-xs text-white/75 ml-auto cursor-pointer">
+    <input id="ob-auto" type="checkbox" class="bg-surface text-accent">
+    <span>Auto-refresh (5s)</span>
+  </label>
+</form>
+
+<div id="orderbook-result"
+     hx-get="/partials/orderbook"
+     hx-include="#ob-form"
+     hx-trigger="every 5s [document.getElementById('ob-auto')?.checked]">
+  {{template "orderbook_ladder_partial" .}}
+</div>
+{{end}}
