@@ -26,7 +26,9 @@
       <select name="data_type" class="w-full bg-surface px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
         <option value="ALL" {{if or (eq .Filter.DataType "") (eq .Filter.DataType "ALL")}}selected{{end}}>ALL</option>
         <option value="BROKSUM" {{if eq .Filter.DataType "BROKSUM"}}selected{{end}}>BROKSUM</option>
+        <option value="TRADE_BOOK" {{if eq .Filter.DataType "TRADE_BOOK"}}selected{{end}}>TRADE_BOOK</option>
         <option value="ORDERBOOK" {{if eq .Filter.DataType "ORDERBOOK"}}selected{{end}}>ORDERBOOK</option>
+        <option value="DONE_DETAIL" {{if eq .Filter.DataType "DONE_DETAIL"}}selected{{end}}>DONE_DETAIL</option>
       </select>
     </div>
     <div class="min-w-0">

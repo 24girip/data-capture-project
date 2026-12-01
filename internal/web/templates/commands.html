@@ -13,7 +13,8 @@
     <div class="lg:col-span-2 min-w-0">
       <label class="block text-xs text-white/55 mb-1 font-medium">Command</label>
       <select id="cmd-action" name="action" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
-        <option value="broksum-daily">broksum daily</option>
+        <option value="capture">capture (broksum + trade book + orderbook)</option>
+        <option value="broksum-daily">broksum daily (fast broker + top-N trade book)</option>
         <option value="broksum-backfill">broksum backfill</option>
         <option value="broksum-retry">broksum retry</option>
         <option value="orderbook-capture">orderbook capture</option>
@@ -22,7 +23,7 @@
     </div>
 
     <div data-cmd-group="date" class="min-w-0">
-      <label class="block text-xs text-white/55 mb-1 font-medium">Date (empty = fast latest)</label>
+      <label id="cmd-date-label" class="block text-xs text-white/55 mb-1 font-medium">Date (empty = fast latest)</label>
       <input type="date" name="date" value="" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
     </div>
 
@@ -45,8 +46,17 @@
       </select>
     </div>
 
+    <div data-cmd-group="tickerscope" class="hidden min-w-0">
+      <label class="block text-xs text-white/55 mb-1 font-medium">Ticker Scope</label>
+      <select id="cmd-ticker-scope" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
+        <option value="specific" selected>Specific Tickers (--tickers)</option>
+        <option value="all">All Active Tickers (--all)</option>
+      </select>
+      <input type="hidden" id="cmd-all-tickers" name="all_tickers" value="on" disabled>
+    </div>
+
     <div data-cmd-group="tickers" class="min-w-0">
-      <label class="block text-xs text-white/55 mb-1 font-medium">Tickers (CSV, opt.)</label>
+      <label id="cmd-tickers-label" class="block text-xs text-white/55 mb-1 font-medium">Tickers (CSV, opt. — empty = all)</label>
       <input type="text" name="tickers" placeholder="BBCA,BBRI" class="w-full bg-card px-3 py-2 text-sm text-white uppercase placeholder:text-white/35 outline-none focus:ring-1 focus:ring-accent">
     </div>
 
@@ -60,23 +70,24 @@
       <input type="number" name="interval_sec" min="0" value="0" class="w-full bg-card px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
     </div>
 
-    <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-4 pt-1">
+    <div class="sm:col-span-2 lg:col-span-6 flex flex-wrap items-center gap-4 pt-1">
       <label data-cmd-group="recheck" class="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
         <input type="checkbox" name="recheck_zero" class="bg-card text-accent">
         <span>Recheck 0-row DONE entries</span>
       </label>
-      <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
-        <input type="checkbox" name="all_tickers" class="bg-card text-accent">
-        <span>All Active Tickers</span>
-      </label>
-      <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
-        <input type="checkbox" name="mock" checked class="bg-card text-accent">
+      <label data-cmd-group="mockflag" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="mock" class="bg-card text-accent">
         <span>Mock Provider</span>
       </label>
       <label data-cmd-group="obflags" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
         <input type="checkbox" name="ignore_market_hours" checked class="bg-card text-accent">
         <span>Ignore Market Hours</span>
       </label>
+    </div>
+
+    <div class="sm:col-span-2 lg:col-span-4 min-w-0 bg-card/80 px-3 py-2 border border-white/5 flex items-center gap-2">
+      <span class="text-[10px] uppercase tracking-wider text-white/40 shrink-0 font-semibold">Preview</span>
+      <code id="cmd-preview" class="text-xs font-mono text-accent truncate">stockbit-capture broksum daily --workers 6</code>
     </div>
 
     <div class="lg:col-span-2 flex justify-end">
@@ -91,25 +102,123 @@
 
 <script>
   (function () {
+    const form = document.getElementById('cmd-form');
     const sel = document.getElementById('cmd-action');
-    if (!sel) return;
+    if (!form || !sel) return;
+    const dateLabel = document.getElementById('cmd-date-label');
+    const tickersLabel = document.getElementById('cmd-tickers-label');
+    const tickerScopeSel = document.getElementById('cmd-ticker-scope');
+    const allTickersInput = document.getElementById('cmd-all-tickers');
+    const previewEl = document.getElementById('cmd-preview');
+    const workersInput = form.querySelector('input[name="workers"]');
+    let workersEdited = false;
+    if (workersInput) {
+      workersInput.addEventListener('input', function () {
+        workersEdited = true;
+      });
+    }
+
+    function normalizeCSV(raw) {
+      return (raw || '')
+        .split(',')
+        .map(function (s) { return s.trim().toUpperCase(); })
+        .filter(Boolean)
+        .join(',');
+    }
+
+    function updatePreview() {
+      if (!previewEl) return;
+      const act = sel.value;
+      const dateVal = (form.querySelector('input[name="date"]')?.value || '').trim();
+      const fromVal = (form.querySelector('input[name="from"]')?.value || '').trim();
+      const toVal = (form.querySelector('input[name="to"]')?.value || '').trim();
+      const modeRaw = (form.querySelector('select[name="mode"]')?.value || 'auto').trim();
+      const tickersCSV = normalizeCSV(form.querySelector('input[name="tickers"]')?.value || '');
+      const workersVal = parseInt(workersInput?.value || '6', 10) || 6;
+      const intervalVal = parseInt(form.querySelector('input[name="interval_sec"]')?.value || '0', 10) || 0;
+      const recheck = Boolean(form.querySelector('input[name="recheck_zero"]')?.checked);
+      const mockOn = Boolean(form.querySelector('input[name="mock"]')?.checked);
+      const ignoreHours = Boolean(form.querySelector('input[name="ignore_market_hours"]')?.checked);
+      const isAll = Boolean(tickerScopeSel && tickerScopeSel.value === 'all');
+
+      let cmd = '';
+      if (act === 'capture') {
+        cmd = 'stockbit-capture capture --workers ' + workersVal;
+        if (dateVal) cmd += ' --date ' + dateVal;
+        if (tickersCSV) cmd += ' --tickers ' + tickersCSV;
+        if (recheck) cmd += ' --recheck-zero';
+      } else if (act === 'broksum-daily') {
+        cmd = 'stockbit-capture broksum daily --workers ' + workersVal;
+        if (dateVal) cmd += ' --date ' + dateVal;
+        if (tickersCSV) cmd += ' --tickers ' + tickersCSV;
+        if (recheck) cmd += ' --recheck-zero';
+      } else if (act === 'broksum-backfill') {
+        const effMode = (modeRaw === '' || modeRaw === 'auto') ? (tickersCSV ? 'ticker' : 'broker') : modeRaw;
+        cmd = 'stockbit-capture broksum backfill --from ' + (fromVal || 'YYYY-MM-DD') + ' --to ' + (toVal || 'YYYY-MM-DD') + ' --mode ' + effMode + ' --workers ' + workersVal;
+        if (tickersCSV) cmd += ' --tickers ' + tickersCSV;
+        if (recheck) cmd += ' --recheck-zero';
+      } else if (act === 'broksum-retry') {
+        cmd = 'stockbit-capture broksum retry --workers ' + workersVal;
+        if (dateVal) cmd += ' --date ' + dateVal;
+      } else if (act === 'orderbook-capture') {
+        cmd = 'stockbit-capture orderbook capture';
+        cmd += isAll ? ' --all' : ' --tickers ' + (tickersCSV || '<TICKERS>');
+        cmd += ' --workers ' + workersVal;
+        if (intervalVal > 0) cmd += ' --interval ' + intervalVal + 's';
+        if (ignoreHours) cmd += ' --ignore-market-hours';
+        if (mockOn) cmd += ' --mock';
+      } else if (act === 'migrate') {
+        cmd = 'stockbit-capture migrate';
+      }
+      previewEl.textContent = cmd;
+    }
+
     function syncCommandFields() {
       const act = sel.value;
+      const usesScope = act === 'orderbook-capture';
+      const isAll = usesScope && Boolean(tickerScopeSel && tickerScopeSel.value === 'all');
       const show = function (group, on) {
-        document.querySelectorAll('[data-cmd-group="' + group + '"]').forEach(function (el) {
+        form.querySelectorAll('[data-cmd-group="' + group + '"]').forEach(function (el) {
           el.classList.toggle('hidden', !on);
+          el.querySelectorAll('input, select, textarea').forEach(function (ctrl) {
+            ctrl.disabled = !on;
+          });
         });
       };
-      show('date', act === 'broksum-daily' || act === 'broksum-retry');
+      show('date', act === 'capture' || act === 'broksum-daily' || act === 'broksum-retry');
       show('range', act === 'broksum-backfill');
       show('mode', act === 'broksum-backfill');
-      show('tickers', act === 'broksum-daily' || act === 'broksum-backfill' || act === 'orderbook-capture');
-      show('recheck', act === 'broksum-daily' || act === 'broksum-backfill');
+      show('tickerscope', usesScope);
+      show('tickers', (act === 'capture' || act === 'broksum-daily' || act === 'broksum-backfill') || (usesScope && !isAll));
+      show('recheck', act === 'capture' || act === 'broksum-daily' || act === 'broksum-backfill');
       show('workers', act !== 'migrate');
       show('interval', act === 'orderbook-capture');
+      show('mockflag', usesScope);
       show('obflags', act === 'orderbook-capture');
+
+      if (allTickersInput) {
+        allTickersInput.disabled = !isAll;
+      }
+      if (dateLabel) {
+        dateLabel.textContent = 'Date (empty = fast latest)';
+      }
+      if (tickersLabel) {
+        tickersLabel.textContent = usesScope
+          ? 'Tickers (CSV, e.g. BBCA,BBRI)'
+          : 'Tickers (CSV, opt. — empty = all)';
+      }
+      if (workersInput && !workersEdited) {
+        workersInput.value = '6';
+      }
+      updatePreview();
     }
+
     sel.addEventListener('change', syncCommandFields);
+    if (tickerScopeSel) {
+      tickerScopeSel.addEventListener('change', syncCommandFields);
+    }
+    form.addEventListener('input', updatePreview);
+    form.addEventListener('change', updatePreview);
     syncCommandFields();
   })();
 </script>

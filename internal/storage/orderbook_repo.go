@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,8 +22,68 @@ func NewOrderBookRepo(pool *pgxpool.Pool) *OrderBookRepo {
 	return &OrderBookRepo{pool: pool}
 }
 
-// SaveSnapshot atomically inserts orderbook_snapshots, bulk-copies orderbook_levels
-// via pgx.CopyFrom, and updates capture_logs for ORDERBOOK.
+const orderBookSnapshotSelectCols = `
+	id, ticker, trade_date, captured_at,
+	COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
+	COALESCE(open_price, 0)::text, COALESCE(high_price, 0)::text,
+	COALESCE(low_price, 0)::text, COALESCE(ara_price, 0)::text,
+	COALESCE(arb_price, 0)::text, COALESCE(avg_price, 0)::text,
+	COALESCE(volume_lot, 0), COALESCE(value_idr, 0)::text,
+	COALESCE(freq, 0), COALESCE(foreign_buy, 0)::text,
+	COALESCE(foreign_sell, 0)::text,
+	COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0),
+	COALESCE(total_bid_freq, 0), COALESCE(total_ask_freq, 0),
+	COALESCE(iep, 0)::text, COALESCE(iev, 0)`
+
+func scanOrderBookSnapshot(scanner interface{ Scan(dest ...any) error }) (domain.OrderBookSnapshot, error) {
+	var (
+		s          domain.OrderBookSnapshot
+		lastStr    string
+		prevStr    string
+		openStr    string
+		highStr    string
+		lowStr     string
+		araStr     string
+		arbStr     string
+		avgStr     string
+		valStr     string
+		fbuyStr    string
+		fsellStr   string
+		iepStr     string
+	)
+	err := scanner.Scan(
+		&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt,
+		&lastStr, &prevStr,
+		&openStr, &highStr,
+		&lowStr, &araStr,
+		&arbStr, &avgStr,
+		&s.VolumeLot, &valStr,
+		&s.Freq, &fbuyStr,
+		&fsellStr,
+		&s.TotalBidLot, &s.TotalAskLot,
+		&s.TotalBidFreq, &s.TotalAskFreq,
+		&iepStr, &s.IEV,
+	)
+	if err != nil {
+		return s, err
+	}
+	s.LastPrice, _ = decimal.NewFromString(lastStr)
+	s.PrevClose, _ = decimal.NewFromString(prevStr)
+	s.OpenPrice, _ = decimal.NewFromString(openStr)
+	s.HighPrice, _ = decimal.NewFromString(highStr)
+	s.LowPrice, _ = decimal.NewFromString(lowStr)
+	s.ARAPrice, _ = decimal.NewFromString(araStr)
+	s.ARBPrice, _ = decimal.NewFromString(arbStr)
+	s.AvgPrice, _ = decimal.NewFromString(avgStr)
+	s.ValueIDR, _ = decimal.NewFromString(valStr)
+	s.ForeignBuy, _ = decimal.NewFromString(fbuyStr)
+	s.ForeignSell, _ = decimal.NewFromString(fsellStr)
+	s.IEP, _ = decimal.NewFromString(iepStr)
+	return s, nil
+}
+
+// SaveSnapshot atomically inserts fact_orderbook_snapshots, bulk-copies fact_orderbook_levels
+// via pgx.CopyFrom, and updates etl_capture_logs for ORDERBOOK.
 func (r *OrderBookRepo) SaveSnapshot(ctx context.Context, snap *domain.OrderBookSnapshot, attempts int) (int64, error) {
 	if snap == nil {
 		return 0, fmt.Errorf("snapshot cannot be nil")
@@ -45,15 +106,74 @@ func (r *OrderBookRepo) SaveSnapshot(ctx context.Context, snap *domain.OrderBook
 	if err != nil {
 		return 0, err
 	}
+	openNum, err := toPGNumeric(snap.OpenPrice)
+	if err != nil {
+		return 0, err
+	}
+	highNum, err := toPGNumeric(snap.HighPrice)
+	if err != nil {
+		return 0, err
+	}
+	lowNum, err := toPGNumeric(snap.LowPrice)
+	if err != nil {
+		return 0, err
+	}
+	araNum, err := toPGNumeric(snap.ARAPrice)
+	if err != nil {
+		return 0, err
+	}
+	arbNum, err := toPGNumeric(snap.ARBPrice)
+	if err != nil {
+		return 0, err
+	}
+	avgNum, err := toPGNumeric(snap.AvgPrice)
+	if err != nil {
+		return 0, err
+	}
+	valNum, err := toPGNumeric(snap.ValueIDR)
+	if err != nil {
+		return 0, err
+	}
+	fbuyNum, err := toPGNumeric(snap.ForeignBuy)
+	if err != nil {
+		return 0, err
+	}
+	fsellNum, err := toPGNumeric(snap.ForeignSell)
+	if err != nil {
+		return 0, err
+	}
+	iepNum, err := toPGNumeric(snap.IEP)
+	if err != nil {
+		return 0, err
+	}
 
 	ticker := strings.ToUpper(strings.TrimSpace(snap.Ticker))
 	var snapshotID int64
 	err = tx.QueryRow(ctx, `
-		INSERT INTO orderbook_snapshots (ticker, trade_date, captured_at, last_price, prev_close, total_bid_lot, total_ask_lot)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO fact_orderbook_snapshots (
+			ticker, trade_date, captured_at,
+			last_price, prev_close, open_price, high_price, low_price,
+			ara_price, arb_price, avg_price, volume_lot, value_idr,
+			freq, foreign_buy, foreign_sell,
+			total_bid_lot, total_ask_lot, total_bid_freq, total_ask_freq,
+			iep, iev
+		)
+		VALUES (
+			$1, $2, $3,
+			$4, $5, $6, $7, $8,
+			$9, $10, $11, $12, $13,
+			$14, $15, $16,
+			$17, $18, $19, $20,
+			$21, $22
+		)
 		RETURNING id`,
-		ticker, snap.TradeDate, snap.CapturedAt, lastNum, prevNum, snap.TotalBidLot, snap.TotalAskLot).
-		Scan(&snapshotID)
+		ticker, snap.TradeDate, snap.CapturedAt,
+		lastNum, prevNum, openNum, highNum, lowNum,
+		araNum, arbNum, avgNum, snap.VolumeLot, valNum,
+		snap.Freq, fbuyNum, fsellNum,
+		snap.TotalBidLot, snap.TotalAskLot, snap.TotalBidFreq, snap.TotalAskFreq,
+		iepNum, snap.IEV,
+	).Scan(&snapshotID)
 	if err != nil {
 		return 0, fmt.Errorf("insert orderbook_snapshot: %w", err)
 	}
@@ -76,28 +196,28 @@ func (r *OrderBookRepo) SaveSnapshot(ctx context.Context, snap *domain.OrderBook
 		}
 		_, err = tx.CopyFrom(
 			ctx,
-			pgx.Identifier{"orderbook_levels"},
+			pgx.Identifier{"fact_orderbook_levels"},
 			[]string{"snapshot_id", "side", "level_rank", "price", "volume_lot", "queue_count"},
 			pgx.CopyFromRows(rows),
 		)
 		if err != nil {
-			return 0, fmt.Errorf("copy orderbook_levels: %w", err)
+			return 0, fmt.Errorf("copy fact_orderbook_levels: %w", err)
 		}
 	}
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
 		VALUES ($1, $2, 'ORDERBOOK', 'DONE', $3, $4, NULL, $5, NOW())
 		ON CONFLICT (trade_date, ticker, data_type) DO UPDATE SET
 			status        = 'DONE',
-			attempt_count = capture_logs.attempt_count + EXCLUDED.attempt_count,
+			attempt_count = etl_capture_logs.attempt_count + EXCLUDED.attempt_count,
 			row_count     = EXCLUDED.row_count,
 			error_message = NULL,
 			captured_at   = EXCLUDED.captured_at,
 			updated_at    = NOW()`,
 		snap.TradeDate, ticker, attempts, len(snap.Levels), snap.CapturedAt)
 	if err != nil {
-		return 0, fmt.Errorf("update capture_logs for orderbook: %w", err)
+		return 0, fmt.Errorf("update etl_capture_logs for orderbook: %w", err)
 	}
 
 	if err := tx.Commit(ctx); err != nil {
@@ -118,19 +238,15 @@ func (r *OrderBookRepo) ListSnapshots(ctx context.Context, ticker string, limit 
 	)
 	if tkr != "" {
 		rows, err = r.pool.Query(ctx, `
-			SELECT id, ticker, trade_date, captured_at,
-			       COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
-			       COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0)
-			FROM orderbook_snapshots
+			SELECT `+orderBookSnapshotSelectCols+`
+			FROM fact_orderbook_snapshots
 			WHERE ticker = $1
 			ORDER BY captured_at DESC
 			LIMIT $2`, tkr, limit)
 	} else {
 		rows, err = r.pool.Query(ctx, `
-			SELECT id, ticker, trade_date, captured_at,
-			       COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
-			       COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0)
-			FROM orderbook_snapshots
+			SELECT `+orderBookSnapshotSelectCols+`
+			FROM fact_orderbook_snapshots
 			ORDER BY captured_at DESC
 			LIMIT $1`, limit)
 	}
@@ -141,13 +257,10 @@ func (r *OrderBookRepo) ListSnapshots(ctx context.Context, ticker string, limit 
 
 	var out []domain.OrderBookSnapshot
 	for rows.Next() {
-		var s domain.OrderBookSnapshot
-		var lastStr, prevStr string
-		if err := rows.Scan(&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt, &lastStr, &prevStr, &s.TotalBidLot, &s.TotalAskLot); err != nil {
+		s, err := scanOrderBookSnapshot(rows)
+		if err != nil {
 			return nil, err
 		}
-		s.LastPrice, _ = decimal.NewFromString(lastStr)
-		s.PrevClose, _ = decimal.NewFromString(prevStr)
 		out = append(out, s)
 	}
 	return out, rows.Err()
@@ -158,15 +271,10 @@ func (r *OrderBookRepo) ListLatestPerTicker(ctx context.Context, limit int) ([]d
 		limit = 5
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, ticker, trade_date, captured_at, last_price_text, prev_close_text, total_bid_lot, total_ask_lot
+		SELECT `+orderBookSnapshotSelectCols+`
 		FROM (
-			SELECT DISTINCT ON (ticker)
-				id, ticker, trade_date, captured_at,
-				COALESCE(last_price, 0)::text AS last_price_text,
-				COALESCE(prev_close, 0)::text AS prev_close_text,
-				COALESCE(total_bid_lot, 0) AS total_bid_lot,
-				COALESCE(total_ask_lot, 0) AS total_ask_lot
-			FROM orderbook_snapshots
+			SELECT DISTINCT ON (ticker) *
+			FROM fact_orderbook_snapshots
 			ORDER BY ticker, captured_at DESC
 		) latest
 		ORDER BY captured_at DESC
@@ -178,13 +286,10 @@ func (r *OrderBookRepo) ListLatestPerTicker(ctx context.Context, limit int) ([]d
 
 	var out []domain.OrderBookSnapshot
 	for rows.Next() {
-		var s domain.OrderBookSnapshot
-		var lastStr, prevStr string
-		if err := rows.Scan(&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt, &lastStr, &prevStr, &s.TotalBidLot, &s.TotalAskLot); err != nil {
+		s, err := scanOrderBookSnapshot(rows)
+		if err != nil {
 			return nil, err
 		}
-		s.LastPrice, _ = decimal.NewFromString(lastStr)
-		s.PrevClose, _ = decimal.NewFromString(prevStr)
 		out = append(out, s)
 	}
 	return out, rows.Err()
@@ -193,59 +298,75 @@ func (r *OrderBookRepo) ListLatestPerTicker(ctx context.Context, limit int) ([]d
 func (r *OrderBookRepo) GetSnapshotWithLevels(ctx context.Context, ticker string, snapshotID int64) (*domain.OrderBookSnapshot, error) {
 	tkr := strings.ToUpper(strings.TrimSpace(ticker))
 
-	var (
-		s       domain.OrderBookSnapshot
-		lastStr string
-		prevStr string
-		err     error
-	)
-
+	var row pgx.Row
 	switch {
 	case snapshotID > 0:
-		err = r.pool.QueryRow(ctx, `
-			SELECT id, ticker, trade_date, captured_at,
-			       COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
-			       COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0)
-			FROM orderbook_snapshots
-			WHERE id = $1`, snapshotID).
-			Scan(&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt, &lastStr, &prevStr, &s.TotalBidLot, &s.TotalAskLot)
+		row = r.pool.QueryRow(ctx, `
+			SELECT `+orderBookSnapshotSelectCols+`
+			FROM fact_orderbook_snapshots
+			WHERE id = $1`, snapshotID)
 	case tkr != "":
-		err = r.pool.QueryRow(ctx, `
-			SELECT id, ticker, trade_date, captured_at,
-			       COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
-			       COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0)
-			FROM orderbook_snapshots
+		row = r.pool.QueryRow(ctx, `
+			SELECT `+orderBookSnapshotSelectCols+`
+			FROM fact_orderbook_snapshots
 			WHERE ticker = $1
 			ORDER BY captured_at DESC
-			LIMIT 1`, tkr).
-			Scan(&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt, &lastStr, &prevStr, &s.TotalBidLot, &s.TotalAskLot)
+			LIMIT 1`, tkr)
 	default:
-		err = r.pool.QueryRow(ctx, `
-			SELECT id, ticker, trade_date, captured_at,
-			       COALESCE(last_price, 0)::text, COALESCE(prev_close, 0)::text,
-			       COALESCE(total_bid_lot, 0), COALESCE(total_ask_lot, 0)
-			FROM orderbook_snapshots
+		row = r.pool.QueryRow(ctx, `
+			SELECT `+orderBookSnapshotSelectCols+`
+			FROM fact_orderbook_snapshots
 			ORDER BY captured_at DESC
-			LIMIT 1`).
-			Scan(&s.ID, &s.Ticker, &s.TradeDate, &s.CapturedAt, &lastStr, &prevStr, &s.TotalBidLot, &s.TotalAskLot)
+			LIMIT 1`)
 	}
 
+	s, err := scanOrderBookSnapshot(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrNotFound
 		}
 		return nil, fmt.Errorf("get orderbook snapshot: %w", err)
 	}
-	s.LastPrice, _ = decimal.NewFromString(lastStr)
-	s.PrevClose, _ = decimal.NewFromString(prevStr)
+	if err := r.loadSnapshotLevels(ctx, &s); err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
 
+// GetSnapshotAtOrBefore loads the most recent snapshot for ticker captured at or before targetTime.
+func (r *OrderBookRepo) GetSnapshotAtOrBefore(ctx context.Context, ticker string, targetTime time.Time) (*domain.OrderBookSnapshot, error) {
+	tkr := strings.ToUpper(strings.TrimSpace(ticker))
+	if tkr == "" {
+		return nil, domain.ErrNotFound
+	}
+	row := r.pool.QueryRow(ctx, `
+		SELECT `+orderBookSnapshotSelectCols+`
+		FROM fact_orderbook_snapshots
+		WHERE ticker = $1 AND captured_at <= $2
+		ORDER BY captured_at DESC
+		LIMIT 1`, tkr, targetTime.UTC())
+
+	s, err := scanOrderBookSnapshot(row)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, fmt.Errorf("get orderbook snapshot at %s: %w", targetTime.Format(time.RFC3339), err)
+	}
+	if err := r.loadSnapshotLevels(ctx, &s); err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (r *OrderBookRepo) loadSnapshotLevels(ctx context.Context, s *domain.OrderBookSnapshot) error {
 	rows, err := r.pool.Query(ctx, `
 		SELECT snapshot_id, side, level_rank, price::text, volume_lot, COALESCE(queue_count, 0)
-		FROM orderbook_levels
+		FROM fact_orderbook_levels
 		WHERE snapshot_id = $1
 		ORDER BY side ASC, level_rank ASC`, s.ID)
 	if err != nil {
-		return nil, fmt.Errorf("query orderbook_levels: %w", err)
+		return fmt.Errorf("query fact_orderbook_levels: %w", err)
 	}
 	defer rows.Close()
 
@@ -253,13 +374,10 @@ func (r *OrderBookRepo) GetSnapshotWithLevels(ctx context.Context, ticker string
 		var lv domain.OrderBookLevel
 		var priceStr string
 		if err := rows.Scan(&lv.SnapshotID, &lv.Side, &lv.LevelRank, &priceStr, &lv.VolumeLot, &lv.QueueCount); err != nil {
-			return nil, err
+			return err
 		}
 		lv.Price, _ = decimal.NewFromString(priceStr)
 		s.Levels = append(s.Levels, lv)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return &s, nil
+	return rows.Err()
 }

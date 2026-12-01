@@ -7,8 +7,10 @@ import (
 )
 
 const (
-	DataTypeBroksum   = "BROKSUM"
-	DataTypeOrderBook = "ORDERBOOK"
+	DataTypeBroksum    = "BROKSUM"
+	DataTypeOrderBook  = "ORDERBOOK"
+	DataTypeDoneDetail = "DONE_DETAIL"
+	DataTypeTradeBook  = "TRADE_BOOK"
 
 	StatusPending = "PENDING"
 	StatusDone    = "DONE"
@@ -21,6 +23,10 @@ const (
 	SideSell = "SELL"
 	SideBid  = "BID"
 	SideAsk  = "ASK"
+
+	ActionBuy   = "BUY"
+	ActionSell  = "SELL"
+	ActionOther = "OTHER"
 )
 
 type Ticker struct {
@@ -91,15 +97,30 @@ type BrokerSummary struct {
 }
 
 type OrderBookSnapshot struct {
-	ID          int64
-	Ticker      string
-	TradeDate   time.Time
-	CapturedAt  time.Time
-	LastPrice   decimal.Decimal
-	PrevClose   decimal.Decimal
-	TotalBidLot int64
-	TotalAskLot int64
-	Levels      []OrderBookLevel
+	ID           int64
+	Ticker       string
+	TradeDate    time.Time
+	CapturedAt   time.Time
+	LastPrice    decimal.Decimal
+	PrevClose    decimal.Decimal
+	OpenPrice    decimal.Decimal
+	HighPrice    decimal.Decimal
+	LowPrice     decimal.Decimal
+	ARAPrice     decimal.Decimal
+	ARBPrice     decimal.Decimal
+	AvgPrice     decimal.Decimal
+	VolumeLot    int64
+	ValueIDR     decimal.Decimal
+	Freq         int64
+	ForeignBuy   decimal.Decimal
+	ForeignSell  decimal.Decimal
+	TotalBidLot  int64
+	TotalAskLot  int64
+	TotalBidFreq int64
+	TotalAskFreq int64
+	IEP          decimal.Decimal
+	IEV          int64
+	Levels       []OrderBookLevel
 }
 
 type OrderBookLevel struct {
@@ -219,4 +240,124 @@ type EmitterTrend struct {
 	ForeignNet     decimal.Decimal
 	LatestAvgPrice decimal.Decimal
 	PriceChangePct float64
+}
+
+type DoneDetail struct {
+	TradeDate    time.Time
+	Ticker       string
+	TradeNumber  string
+	TradeTime    string
+	Price        decimal.Decimal
+	Lot          decimal.Decimal
+	Value        decimal.Decimal
+	ChangeText   string
+	Action       string
+	MarketBoard  string
+	BuyerBroker  string
+	BuyerType    string
+	SellerBroker string
+	SellerType   string
+	CreatedAt    time.Time
+}
+
+type DoneDetailFilter struct {
+	Ticker      string
+	TradeDate   string
+	BrokerCode  string
+	BrokerSide  string
+	Action      string
+	MarketBoard string
+	MinLot      int64
+	SortBy      string
+	SortDir     string
+	Limit       int
+	Offset      int
+}
+
+type DoneDetailPriceBucket struct {
+	Price      decimal.Decimal
+	BuyLot     decimal.Decimal
+	SellLot    decimal.Decimal
+	OtherLot   decimal.Decimal
+	TotalLot   decimal.Decimal
+	TotalValue decimal.Decimal
+	TradeCount int64
+}
+
+type DoneDetailSummary struct {
+	TotalTrades  int64
+	TotalLot     decimal.Decimal
+	TotalValue   decimal.Decimal
+	VWAP         decimal.Decimal
+	HakaLot      decimal.Decimal
+	HakaValue    decimal.Decimal
+	HakaTrades   int64
+	HakiLot      decimal.Decimal
+	HakiValue    decimal.Decimal
+	HakiTrades   int64
+	HighPrice    decimal.Decimal
+	LowPrice     decimal.Decimal
+	LastPrice    decimal.Decimal
+	PriceBuckets []DoneDetailPriceBucket
+	MaxBucketLot decimal.Decimal
+}
+
+type TradeBookLevel struct {
+	TradeDate      time.Time
+	Ticker         string
+	Price          decimal.Decimal
+	PrevClose      decimal.Decimal
+	BuyLot         decimal.Decimal
+	BuyFreq        int
+	BuyValue       decimal.Decimal
+	SellLot        decimal.Decimal
+	SellFreq       int
+	SellValue      decimal.Decimal
+	PreOpenLot     decimal.Decimal
+	PreOpenFreq    int
+	PreOpenValue   decimal.Decimal
+	PostCloseLot   decimal.Decimal
+	PostCloseFreq  int
+	PostCloseValue decimal.Decimal
+	TotalLot       decimal.Decimal
+	TotalFreq      int
+	TotalValue     decimal.Decimal
+	CreatedAt      time.Time
+}
+
+type TradeBookSummary struct {
+	Levels         []TradeBookLevel
+	PrevClose      decimal.Decimal
+	VWAP           decimal.Decimal
+	HighPrice      decimal.Decimal
+	LowPrice       decimal.Decimal
+	TotalLot       decimal.Decimal
+	TotalValue     decimal.Decimal
+	BuyLot         decimal.Decimal
+	BuyValue       decimal.Decimal
+	SellLot        decimal.Decimal
+	SellValue      decimal.Decimal
+	PreOpenLot     decimal.Decimal
+	PreOpenValue   decimal.Decimal
+	PostCloseLot   decimal.Decimal
+	PostCloseValue decimal.Decimal
+	MaxLevelLot    decimal.Decimal
+	TotalFreq      int64
+	BuyFreq        int64
+	SellFreq       int64
+	PreOpenFreq    int64
+	PostCloseFreq  int64
+}
+
+type TapeCaptureState struct {
+	LogStatus    string
+	RowCount     int64
+	CapturedAt   *time.Time
+	ErrorMessage string
+}
+
+type TradeNumberBounds struct {
+	MinTradeNumber string
+	MaxTradeNumber string
+	RowCount       int64
 }

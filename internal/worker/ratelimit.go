@@ -17,8 +17,13 @@ type Pacer struct {
 	maxBackoff   time.Duration
 	softCooldown time.Duration
 
-	cooldownMu    sync.Mutex
-	cooldownUntil time.Time
+	cooldownMu          sync.Mutex
+	currentRPS          float64
+	cooldownTriggeredAt time.Time
+	cooldownUntil       time.Time
+	needProbe           bool
+	probeActive         bool
+	probeDone           chan struct{}
 
 	rngMu sync.Mutex
 	rng   *rand.Rand
@@ -37,6 +42,7 @@ func NewPacer(rps float64, jitterMinMS, jitterMaxMS int) *Pacer {
 	}
 	return &Pacer{
 		limiter:      lim,
+		currentRPS:   rps,
 		jitterMinMS:  jitterMinMS,
 		jitterMaxMS:  jitterMaxMS,
 		baseBackoff:  500 * time.Millisecond,
@@ -53,15 +59,107 @@ func (p *Pacer) SetSoftCooldown(d time.Duration) {
 	p.softCooldown = d
 }
 
+// StepDownRate lowers the limiter's RPS to targetRPS if currently running faster.
+// It is a no-op when the pacer is unlimited (rps <= 0, e.g. unit tests) or already <= targetRPS.
+func (p *Pacer) StepDownRate(targetRPS float64) bool {
+	if targetRPS <= 0 {
+		return false
+	}
+	p.cooldownMu.Lock()
+	defer p.cooldownMu.Unlock()
+	if p.currentRPS <= 0 || p.currentRPS <= targetRPS {
+		return false
+	}
+	p.currentRPS = targetRPS
+	p.limiter.SetLimit(rate.Limit(targetRPS))
+	return true
+}
+
+// CurrentRPS returns the pacer's active requests-per-second limit (0 = unlimited).
+func (p *Pacer) CurrentRPS() float64 {
+	p.cooldownMu.Lock()
+	defer p.cooldownMu.Unlock()
+	return p.currentRPS
+}
+
 // TriggerCooldown pushes back the shared cooldown gate so all workers pause together.
 func (p *Pacer) TriggerCooldown(d time.Duration) {
 	if d <= 0 {
 		return
 	}
-	until := time.Now().Add(d)
+	now := time.Now()
+	until := now.Add(d)
 	p.cooldownMu.Lock()
 	if until.After(p.cooldownUntil) {
+		p.cooldownTriggeredAt = now
 		p.cooldownUntil = until
+	}
+	p.cooldownMu.Unlock()
+}
+
+// TriggerSoftCooldown coordinates soft-throttle recovery across concurrent workers:
+//   - If attemptStart predates an already-active cooldown wave, it coalesces without
+//     extending the cooldown and returns wasInFlight=true so the caller does not burn retries.
+//   - If a half-open probe fails, it advances cooldown by probeStep (keeping recovery short)
+//     and wakes waiters to re-sleep until the new cooldownUntil.
+//   - On a fresh throttle wave, it pauses all workers for initialDelay and arms single-probe
+//     half-open recovery on expiry.
+func (p *Pacer) TriggerSoftCooldown(attemptStart time.Time, initialDelay, probeStep time.Duration) (delay time.Duration, wasInFlight bool) {
+	if p.softCooldown > 0 && p.softCooldown < time.Second {
+		// Preserve millisecond delays in unit tests using fastPacer().
+		initialDelay = p.softCooldown
+		probeStep = p.softCooldown
+	}
+	if initialDelay <= 0 {
+		initialDelay = 35 * time.Second
+	}
+	if probeStep <= 0 {
+		probeStep = 15 * time.Second
+	}
+
+	now := time.Now()
+	p.cooldownMu.Lock()
+	defer p.cooldownMu.Unlock()
+
+	if !p.cooldownTriggeredAt.IsZero() && attemptStart.Before(p.cooldownTriggeredAt) && now.Before(p.cooldownUntil) {
+		return time.Until(p.cooldownUntil), true
+	}
+
+	d := initialDelay
+	if p.probeActive {
+		d = probeStep
+		p.probeActive = false
+		if p.probeDone != nil {
+			close(p.probeDone)
+			p.probeDone = nil
+		}
+	}
+	if tenth := int(d / 10); tenth > 0 {
+		d += time.Duration(p.randIntn(tenth))
+	}
+
+	p.cooldownTriggeredAt = now
+	p.cooldownUntil = now.Add(d)
+	p.needProbe = true
+	return d, false
+}
+
+// ReleaseProbe finishes a half-open probe acquired via WaitProbe.
+// When succeeded is true, all waiting workers are immediately released.
+// When succeeded is false (e.g. non-rate-limit error/cancel), another worker may probe.
+func (p *Pacer) ReleaseProbe(succeeded bool) {
+	p.cooldownMu.Lock()
+	if p.probeActive {
+		p.probeActive = false
+		if succeeded {
+			p.needProbe = false
+		}
+		if p.probeDone != nil {
+			close(p.probeDone)
+			p.probeDone = nil
+		}
+	} else if succeeded && p.needProbe {
+		p.needProbe = false
 	}
 	p.cooldownMu.Unlock()
 }
@@ -76,6 +174,7 @@ func (p *Pacer) remainingCooldown() time.Duration {
 	return time.Until(until)
 }
 
+// Wait pauses for any active cooldown, rate-limit token, and jitter.
 func (p *Pacer) Wait(ctx context.Context) error {
 	for {
 		rem := p.remainingCooldown()
@@ -86,6 +185,55 @@ func (p *Pacer) Wait(ctx context.Context) error {
 			return err
 		}
 	}
+	return p.waitTokenAndJitter(ctx)
+}
+
+// WaitProbe pauses for any active cooldown and enforces single-worker half-open probing
+// after a TriggerSoftCooldown wave. Callers that receive isProbe=true MUST call either
+// ReleaseProbe(true/false) or TriggerSoftCooldown(...) when their request finishes.
+func (p *Pacer) WaitProbe(ctx context.Context) (isProbe bool, err error) {
+	for {
+		p.cooldownMu.Lock()
+		now := time.Now()
+		if !p.cooldownUntil.IsZero() && now.Before(p.cooldownUntil) {
+			rem := time.Until(p.cooldownUntil)
+			p.cooldownMu.Unlock()
+			if err := sleepContext(ctx, rem); err != nil {
+				return false, err
+			}
+			continue
+		}
+		if p.needProbe {
+			if !p.probeActive {
+				p.probeActive = true
+				p.probeDone = make(chan struct{})
+				p.cooldownMu.Unlock()
+				isProbe = true
+				break
+			}
+			ch := p.probeDone
+			p.cooldownMu.Unlock()
+			select {
+			case <-ctx.Done():
+				return false, ctx.Err()
+			case <-ch:
+				continue
+			}
+		}
+		p.cooldownMu.Unlock()
+		break
+	}
+
+	if err := p.waitTokenAndJitter(ctx); err != nil {
+		if isProbe {
+			p.ReleaseProbe(false)
+		}
+		return false, err
+	}
+	return isProbe, nil
+}
+
+func (p *Pacer) waitTokenAndJitter(ctx context.Context) error {
 	if err := p.limiter.Wait(ctx); err != nil {
 		return err
 	}

@@ -521,6 +521,7 @@ type OrderBookRunner struct {
 	pacer      *Pacer
 	workers    int
 	maxRetries int
+	holidays   map[string]struct{}
 	nowFn      func() time.Time
 	onEvent    EventHandler
 }
@@ -549,6 +550,7 @@ func NewOrderBookRunner(
 ) *OrderBookRunner {
 	workers := 7
 	maxRetries := 3
+	var holidays map[string]struct{}
 	if cfg != nil {
 		if cfg.Workers > 0 {
 			workers = cfg.Workers
@@ -556,6 +558,7 @@ func NewOrderBookRunner(
 		if cfg.MaxRetries >= 0 {
 			maxRetries = cfg.MaxRetries
 		}
+		holidays = cfg.MarketHolidays
 	}
 	if pacer == nil {
 		pacer = NewPacer(2.5, 150, 450)
@@ -568,6 +571,7 @@ func NewOrderBookRunner(
 		pacer:      pacer,
 		workers:    workers,
 		maxRetries: maxRetries,
+		holidays:   holidays,
 		nowFn:      time.Now,
 	}
 }
@@ -579,7 +583,7 @@ func (r *OrderBookRunner) Run(ctx context.Context, opts OrderBookOptions) (Order
 	}
 
 	executeCycle := func() error {
-		if !opts.IgnoreMarketHours && !planner.IsIDXMarketOpen(r.nowFn()) {
+		if !opts.IgnoreMarketHours && !planner.IsIDXMarketOpen(r.nowFn(), r.holidays) {
 			stats.SkippedClosed++
 			return nil
 		}

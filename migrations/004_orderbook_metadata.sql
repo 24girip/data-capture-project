@@ -1,0 +1,15 @@
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS open_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS high_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS low_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS ara_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS arb_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS avg_price NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS volume_lot BIGINT;
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS value_idr NUMERIC(20, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS freq BIGINT;
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS foreign_buy NUMERIC(20, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS foreign_sell NUMERIC(20, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS total_bid_freq BIGINT;
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS total_ask_freq BIGINT;
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS iep NUMERIC(14, 2);
+ALTER TABLE fact_orderbook_snapshots ADD COLUMN IF NOT EXISTS iev BIGINT;

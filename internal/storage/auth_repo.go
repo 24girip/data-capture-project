@@ -27,7 +27,7 @@ func (r *AuthRepo) GetSession(ctx context.Context, provider string) (*domain.Aut
 
 	err := r.pool.QueryRow(ctx, `
 		SELECT provider, access_token, refresh_token, expires_at, status, updated_at
-		FROM auth_sessions
+		FROM etl_auth_sessions
 		WHERE provider = $1`, provider).
 		Scan(&sess.Provider, &sess.AccessToken, &refresh, &exp, &sess.Status, &sess.UpdatedAt)
 	if err != nil {
@@ -58,11 +58,11 @@ func (r *AuthRepo) UpsertSession(ctx context.Context, sess domain.AuthSession) e
 	}
 
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO auth_sessions (provider, access_token, refresh_token, expires_at, status, updated_at)
+		INSERT INTO etl_auth_sessions (provider, access_token, refresh_token, expires_at, status, updated_at)
 		VALUES ($1, $2, $3, $4, $5, NOW())
 		ON CONFLICT (provider) DO UPDATE SET
 			access_token  = EXCLUDED.access_token,
-			refresh_token = COALESCE(NULLIF(EXCLUDED.refresh_token, ''), auth_sessions.refresh_token),
+			refresh_token = COALESCE(NULLIF(EXCLUDED.refresh_token, ''), etl_auth_sessions.refresh_token),
 			expires_at    = EXCLUDED.expires_at,
 			status        = EXCLUDED.status,
 			updated_at    = NOW()`,
@@ -75,7 +75,7 @@ func (r *AuthRepo) UpsertSession(ctx context.Context, sess domain.AuthSession) e
 
 func (r *AuthRepo) UpdateStatus(ctx context.Context, provider, status string) error {
 	_, err := r.pool.Exec(ctx, `
-		UPDATE auth_sessions
+		UPDATE etl_auth_sessions
 		SET status = $2, updated_at = NOW()
 		WHERE provider = $1`, provider, status)
 	if err != nil {

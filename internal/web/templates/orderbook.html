@@ -1,38 +1,344 @@
 {{define "content"}}
-<div class="min-w-0">
-  <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-white">Order Book Ladder</h1>
-  <p class="mt-0.5 text-xs text-white/55">Point-in-time Bid &amp; Offer depth ladder with 5-second auto-refresh.</p>
-</div>
-
-<form id="ob-form"
-      hx-get="/partials/orderbook"
-      hx-target="#orderbook-result"
-      hx-trigger="submit, change from:#ob-snapshot"
-      class="bg-card p-4 flex flex-wrap items-end gap-4">
-  <div>
-    <label class="block text-xs text-white/55 mb-1 font-medium">Ticker</label>
-    <input type="text" name="ticker" value="{{.Ticker}}" placeholder="BUMI" class="w-32 bg-surface px-3 py-2 text-sm text-white uppercase outline-none focus:ring-1 focus:ring-accent">
-  </div>
-  <div class="min-w-[220px] flex-1 max-w-md">
-    <label class="block text-xs text-white/55 mb-1 font-medium">Snapshot</label>
-    <select id="ob-snapshot" name="snapshot_id" class="w-full bg-surface px-3 py-2 text-sm text-white outline-none focus:ring-1 focus:ring-accent">
-      <option value="">Latest</option>
-      {{range .Snapshots}}
-      <option value="{{.ID}}" {{if and $.Snapshot (eq .ID $.Snapshot.ID)}}selected{{end}}>#{{.ID}} · {{.Ticker}} · {{formatTime .CapturedAt}}</option>
+<div class="min-w-0 flex flex-col gap-3">
+  <!-- Header & Global Toolbar -->
+  <div class="bg-card p-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+      <h1 class="text-xl md:text-2xl font-semibold tracking-tight text-white">Order Book</h1>
+      {{if .MarketOpen}}
+      <span class="px-2.5 py-0.5 text-xs font-mono bg-accent/15 text-accent">IDX ACTIVE</span>
+      {{else}}
+      <span class="px-2.5 py-0.5 text-xs font-mono bg-amber-500/15 text-amber-300" title="Live polling &amp; pin disabled outside IDX sessions (08:45-16:15 WIB)">MARKET CLOSED</span>
       {{end}}
-    </select>
-  </div>
-  <button type="submit" class="px-4 py-2 bg-accent/20 text-accent hover:bg-accent/30 text-sm font-semibold transition-colors">Load Book</button>
-  <label class="inline-flex items-center gap-2 text-xs text-white/75 ml-auto cursor-pointer">
-    <input id="ob-auto" type="checkbox" class="bg-surface text-accent">
-    <span>Auto-refresh (5s)</span>
-  </label>
-</form>
+    </div>
 
-<div id="orderbook-result"
-     hx-get="/partials/orderbook"
-     hx-include="#ob-form"
-     hx-trigger="every 5s [document.getElementById('ob-auto')?.checked]">
-  {{template "orderbook_ladder_partial" .}}
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Mode Toggle -->
+      <div class="inline-flex bg-surface p-1 gap-1">
+        <button id="ob-mode-live"
+                type="button"
+                onclick="window.obGrid.setMode('live')"
+                {{if not .MarketOpen}}disabled title="Market closed (IDX active 08:45–16:15 WIB)"{{end}}
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold transition-colors {{if not .MarketOpen}}opacity-40 cursor-not-allowed text-white/40{{else}}text-white/70 hover:text-white{{end}}">
+          <span class="inline-block h-2 w-2 rounded-full {{if .MarketOpen}}bg-accent animate-pulse{{else}}bg-white/30{{end}}"></span>
+          <span>LIVE ({{.PollSec}}s)</span>
+        </button>
+        <button id="ob-mode-snap"
+                type="button"
+                onclick="window.obGrid.setMode('snapshot')"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold transition-colors text-white/70 hover:text-white">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>SNAPSHOT</span>
+        </button>
+      </div>
+
+      <!-- Synchronized Snapshot Timestamp -->
+      <div id="ob-global-time-wrap" class="flex items-center gap-2 bg-surface px-2.5 py-1.5">
+        <span class="text-xs text-white/50 font-mono">WIB</span>
+        <input id="ob-global-at"
+               type="datetime-local"
+               value="{{.GlobalAt}}"
+               onchange="window.obGrid.setGlobalAt(this.value)"
+               class="bg-transparent text-xs font-mono text-white outline-none">
+        <button type="button"
+                onclick="window.obGrid.syncAllSnapshots()"
+                class="px-2.5 py-1 text-xs font-mono bg-white/10 hover:bg-white/20 text-white transition-colors">
+          Sync All
+        </button>
+      </div>
+
+      <!-- Add Ticker (max 6) -->
+      <form onsubmit="event.preventDefault(); window.obGrid.addFromInput();" class="flex items-center gap-1.5">
+        <input id="ob-add-input"
+               type="text"
+               maxlength="10"
+               placeholder="Ticker..."
+               class="w-32 bg-surface px-3 py-1.5 text-xs font-mono text-white uppercase outline-none focus:ring-1 focus:ring-accent">
+        <button id="ob-add-btn"
+                type="submit"
+                class="inline-flex items-center gap-1 px-3 py-1.5 bg-accent/20 text-accent hover:bg-accent/30 text-xs font-semibold transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Add</span>
+        </button>
+        <span id="ob-grid-count" class="text-xs font-mono text-white/50 ml-1">0/6</span>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3x2 Multi-Card Grid -->
+  <div id="ob-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-3 items-start"></div>
 </div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'stockbit_ob_cards_v1';
+  const MAX_CARDS = 6;
+  const marketOpen = {{.MarketOpen}};
+  const initialMode = {{.InitialMode}};
+  const defaultTickers = JSON.parse({{.DefaultCardsJSON}});
+  const deepLinkTicker = {{.DeepLinkTicker}};
+  const deepLinkSnapID = {{.DeepLinkSnapID}};
+  const deepLinkAt = {{.DeepLinkAt}};
+
+  let state = {
+    mode: initialMode === 'live' && marketOpen ? 'live' : 'snapshot',
+    globalAt: document.getElementById('ob-global-at')?.value || '',
+    cards: []
+  };
+
+  function normTicker(t) {
+    return (t || '').toString().trim().toUpperCase().replace(/[^A-Z0-9.-]/g, '').slice(0, 10);
+  }
+
+  function loadInitialCards() {
+    let saved = [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(function (item) {
+            const t = normTicker(item && item.ticker ? item.ticker : item);
+            if (t && !saved.some(function (c) { return c.ticker === t; })) {
+              saved.push({
+                ticker: t,
+                override: Boolean(item && item.override),
+                at: (item && item.at) ? String(item.at) : '',
+                snapshotId: Number(item && item.snapshotId) || 0
+              });
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
+    if (saved.length === 0) {
+      (defaultTickers || ['BBCA', 'BBRI', 'BMRI']).forEach(function (t) {
+        const nt = normTicker(t);
+        if (nt && saved.length < MAX_CARDS && !saved.some(function (c) { return c.ticker === nt; })) {
+          saved.push({ ticker: nt, override: false, at: '', snapshotId: 0 });
+        }
+      });
+    }
+
+    if (deepLinkTicker) {
+      const idx = saved.findIndex(function (c) { return c.ticker === deepLinkTicker; });
+      if (idx === -1) {
+        if (saved.length >= MAX_CARDS) {
+          saved[saved.length - 1] = {
+            ticker: deepLinkTicker,
+            override: deepLinkSnapID > 0,
+            at: deepLinkAt || '',
+            snapshotId: deepLinkSnapID || 0
+          };
+        } else {
+          saved.unshift({
+            ticker: deepLinkTicker,
+            override: deepLinkSnapID > 0,
+            at: deepLinkAt || '',
+            snapshotId: deepLinkSnapID || 0
+          });
+        }
+      } else if (deepLinkSnapID > 0) {
+        saved[idx].override = true;
+        saved[idx].snapshotId = deepLinkSnapID;
+        if (deepLinkAt) saved[idx].at = deepLinkAt;
+      }
+    }
+
+    state.cards = saved.slice(0, MAX_CARDS);
+    saveCards();
+  }
+
+  function saveCards() {
+    try {
+      const compact = state.cards.map(function (c) {
+        return {
+          ticker: c.ticker,
+          override: Boolean(c.override),
+          at: c.at || '',
+          snapshotId: Number(c.snapshotId) || 0
+        };
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+    } catch (e) {}
+  }
+
+  function syncToolbarUI() {
+    const liveBtn = document.getElementById('ob-mode-live');
+    const snapBtn = document.getElementById('ob-mode-snap');
+    const timeWrap = document.getElementById('ob-global-time-wrap');
+    const countEl = document.getElementById('ob-grid-count');
+    const addBtn = document.getElementById('ob-add-btn');
+
+    if (liveBtn && snapBtn) {
+      const isLive = state.mode === 'live' && marketOpen;
+      if (marketOpen) {
+        liveBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold transition-colors ' +
+          (isLive ? 'bg-accent/20 text-accent' : 'text-white/65 hover:text-white');
+      }
+      snapBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-semibold transition-colors ' +
+        (!isLive ? 'bg-white/15 text-white' : 'text-white/65 hover:text-white');
+    }
+    if (timeWrap) {
+      timeWrap.classList.toggle('opacity-55', state.mode === 'live' && marketOpen);
+    }
+    if (countEl) {
+      countEl.textContent = state.cards.length + '/' + MAX_CARDS;
+    }
+    if (addBtn) {
+      addBtn.disabled = state.cards.length >= MAX_CARDS;
+      addBtn.classList.toggle('opacity-40', state.cards.length >= MAX_CARDS);
+    }
+  }
+
+  function cardRequestURL(slotId, card) {
+    const params = new URLSearchParams();
+    params.set('ticker', card.ticker);
+    params.set('slot', slotId);
+    const effectiveMode = (state.mode === 'live' && marketOpen && !card.override) ? 'live' : 'snapshot';
+    params.set('mode', effectiveMode);
+    if (card.override) {
+      params.set('override', '1');
+      if (card.snapshotId > 0) {
+        params.set('snapshot_id', String(card.snapshotId));
+      }
+      if (card.at) {
+        params.set('at', card.at);
+      }
+    } else if (effectiveMode === 'snapshot' && state.globalAt) {
+      params.set('at', state.globalAt);
+    }
+    return '/partials/orderbook/card?' + params.toString();
+  }
+
+  function loadSlot(slotId, card) {
+    const el = document.getElementById('ob-slot-' + slotId);
+    if (!el || typeof htmx === 'undefined') return;
+    htmx.ajax('GET', cardRequestURL(slotId, card), { target: el, source: el, swap: 'innerHTML' });
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('ob-cards-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    state.cards.forEach(function (card, idx) {
+      const slotId = 's' + idx;
+      const slot = document.createElement('div');
+      slot.id = 'ob-slot-' + slotId;
+      slot.className = 'min-w-0';
+      slot.innerHTML = '<div class="bg-card p-4 text-xs text-white/50 font-mono">Loading ' + card.ticker + '...</div>';
+      grid.appendChild(slot);
+      loadSlot(slotId, card);
+    });
+    syncToolbarUI();
+  }
+
+  window.obGrid = {
+    setMode: function (mode) {
+      if (mode === 'live' && !marketOpen) return;
+      if (mode === 'live') {
+        state.cards.forEach(function (c) { c.snapshotId = 0; });
+      }
+      state.mode = (mode === 'live' && marketOpen) ? 'live' : 'snapshot';
+      saveCards();
+      renderGrid();
+    },
+    setGlobalAt: function (val) {
+      state.globalAt = val || '';
+      if (state.mode === 'snapshot') {
+        this.syncAllSnapshots();
+      }
+    },
+    syncAllSnapshots: function () {
+      state.mode = 'snapshot';
+      state.globalAt = document.getElementById('ob-global-at')?.value || '';
+      state.cards.forEach(function (c) {
+        c.override = false;
+        c.snapshotId = 0;
+      });
+      saveCards();
+      renderGrid();
+    },
+    addFromInput: function () {
+      const inp = document.getElementById('ob-add-input');
+      if (!inp) return;
+      const t = normTicker(inp.value);
+      if (!t || state.cards.length >= MAX_CARDS) return;
+      if (state.cards.some(function (c) { return c.ticker === t; })) {
+        inp.value = '';
+        return;
+      }
+      state.cards.push({ ticker: t, override: false, at: '', snapshotId: 0 });
+      inp.value = '';
+      saveCards();
+      renderGrid();
+    },
+    remove: function (slotId, ticker) {
+      const idx = parseInt(String(slotId).replace(/^s/, ''), 10);
+      if (!isNaN(idx) && idx >= 0 && idx < state.cards.length) {
+        state.cards.splice(idx, 1);
+      } else {
+        state.cards = state.cards.filter(function (c) { return c.ticker !== ticker; });
+      }
+      fetch('/partials/orderbook/card?ticker=' + encodeURIComponent(ticker), { method: 'DELETE' }).catch(function () {});
+      saveCards();
+      renderGrid();
+    },
+    swapTicker: function (slotId, oldTicker, rawNewTicker) {
+      const next = normTicker(rawNewTicker);
+      if (!next || next === oldTicker) return;
+      const idx = parseInt(String(slotId).replace(/^s/, ''), 10);
+      if (isNaN(idx) || idx < 0 || idx >= state.cards.length) return;
+      if (state.cards.some(function (c, i) { return i !== idx && c.ticker === next; })) {
+        loadSlot(slotId, state.cards[idx]);
+        return;
+      }
+      fetch('/partials/orderbook/card?ticker=' + encodeURIComponent(oldTicker), { method: 'DELETE' }).catch(function () {});
+      state.cards[idx] = { ticker: next, override: false, at: '', snapshotId: 0 };
+      saveCards();
+      loadSlot(slotId, state.cards[idx]);
+    },
+    toggleOverride: function (slotId, ticker) {
+      const panel = document.getElementById('ob-ov-' + slotId);
+      if (panel) {
+        panel.classList.toggle('hidden');
+      }
+    },
+    applyOverride: function (slotId, ticker, atVal) {
+      const idx = parseInt(String(slotId).replace(/^s/, ''), 10);
+      if (isNaN(idx) || idx < 0 || idx >= state.cards.length) return;
+      state.cards[idx].override = true;
+      state.cards[idx].at = atVal || state.globalAt;
+      state.cards[idx].snapshotId = 0;
+      saveCards();
+      loadSlot(slotId, state.cards[idx]);
+    },
+    applySnapshotOverride: function (slotId, ticker, snapshotId) {
+      const idx = parseInt(String(slotId).replace(/^s/, ''), 10);
+      if (isNaN(idx) || idx < 0 || idx >= state.cards.length) return;
+      const idNum = parseInt(String(snapshotId), 10) || 0;
+      if (idNum <= 0) return;
+      state.cards[idx].override = true;
+      state.cards[idx].at = '';
+      state.cards[idx].snapshotId = idNum;
+      saveCards();
+      loadSlot(slotId, state.cards[idx]);
+    },
+    clearOverride: function (slotId, ticker) {
+      const idx = parseInt(String(slotId).replace(/^s/, ''), 10);
+      if (isNaN(idx) || idx < 0 || idx >= state.cards.length) return;
+      state.cards[idx].override = false;
+      state.cards[idx].at = '';
+      state.cards[idx].snapshotId = 0;
+      saveCards();
+      loadSlot(slotId, state.cards[idx]);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadInitialCards();
+    renderGrid();
+  });
+})();
+</script>
 {{end}}

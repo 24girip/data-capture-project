@@ -20,6 +20,10 @@
           fontFamily: {
             sans: ['Inter', 'system-ui', 'sans-serif'],
           },
+          fontSize: {
+            xs: ['0.75rem', { lineHeight: '1rem' }],
+            sm: ['0.75rem', { lineHeight: '1.125rem' }],
+          },
         },
       },
     };
@@ -27,6 +31,12 @@
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
+    html { font-size: 16px; }
+    body { font-size: 0.75rem; }
+    .text-\[10px\], .text-\[11px\], .text-xs, .text-sm {
+      font-size: 0.75rem !important;
+      line-height: 1rem !important;
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); }
@@ -79,6 +89,16 @@
                       <path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>
                     </svg>
                     <span class="truncate">Broker Summary</span>
+                  </div>
+                </a>
+              </li>
+              <li>
+                <a href="/done-details" class="flex items-center justify-between px-3 py-2 text-sm transition-colors {{if eq .Nav "done_detail"}}bg-card text-white font-medium border-l-2 border-accent{{else}}text-white/70 hover:text-white hover:bg-white/5{{end}}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 {{if eq .Nav "done_detail"}}text-accent{{else}}text-white/60{{end}}">
+                      <path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>
+                    </svg>
+                    <span class="truncate">Done Details</span>
                   </div>
                 </a>
               </li>
@@ -347,7 +367,7 @@
               scales: scales,
               plugins: {
                 legend: {
-                  labels: { color: 'rgba(255,255,255,0.75)', boxWidth: 10, font: { size: 11, family: 'Inter' } }
+                  labels: { color: 'rgba(255,255,255,0.75)', boxWidth: 10, font: { size: 14, family: 'Inter' } }
                 },
                 tooltip: {
                   backgroundColor: 'rgba(15, 18, 22, 0.95)',
@@ -402,6 +422,32 @@
         const input = document.getElementById('broksum-date');
         const form = document.getElementById('broksum-filter');
         if (input) input.value = dateStr;
+        if (form && window.htmx) {
+          htmx.trigger(form, 'submit');
+        } else if (form) {
+          form.submit();
+        }
+      };
+
+      window.selectDoneDetailDate = function (dateStr) {
+        const input = document.getElementById('dd-date');
+        const form = document.getElementById('done-detail-filter');
+        if (input) input.value = dateStr;
+        if (form && window.htmx) {
+          htmx.trigger(form, 'submit');
+        } else if (form) {
+          form.submit();
+        }
+      };
+
+      window.filterDoneDetailBroker = function (code, side) {
+        const panel = document.getElementById('tape-panel');
+        if (panel) panel.open = true;
+        const brokerEl = document.getElementById('tape-broker') || document.getElementById('dd-broker');
+        const sideEl = document.getElementById('tape-broker-side') || document.getElementById('dd-broker-side');
+        const form = document.getElementById('tape-filter') || document.getElementById('done-detail-filter');
+        if (brokerEl) brokerEl.value = code || '';
+        if (sideEl && side) sideEl.value = side;
         if (form && window.htmx) {
           htmx.trigger(form, 'submit');
         } else if (form) {

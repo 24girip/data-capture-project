@@ -28,7 +28,7 @@ func CheckpointKey(tradeDate time.Time, ticker string) string {
 func (r *LogRepo) GetDoneKeys(ctx context.Context, dataType string, from, to time.Time, nonZeroOnly bool) (map[string]struct{}, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT trade_date, ticker
-		FROM capture_logs
+		FROM etl_capture_logs
 		WHERE data_type = $1
 		  AND status = 'DONE'
 		  AND trade_date BETWEEN $2 AND $3
@@ -57,7 +57,7 @@ func (r *LogRepo) UpsertPendingBatch(ctx context.Context, jobs []domain.CaptureJ
 	}
 	const chunkSize = 5000
 	const query = `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, updated_at)
 		SELECT td, tk, dt, 'PENDING', NOW()
 		FROM UNNEST($1::date[], $2::text[], $3::text[]) AS t(td, tk, dt)
 		ON CONFLICT (trade_date, ticker, data_type) DO NOTHING`
@@ -77,7 +77,7 @@ func (r *LogRepo) UpsertPendingBatch(ctx context.Context, jobs []domain.CaptureJ
 			types[i] = j.DataType
 		}
 		if _, err := r.pool.Exec(ctx, query, dates, tickers, types); err != nil {
-			return fmt.Errorf("upsert pending capture_logs chunk [%d:%d]: %w", start, end, err)
+			return fmt.Errorf("upsert pending etl_capture_logs chunk [%d:%d]: %w", start, end, err)
 		}
 	}
 	return nil
@@ -105,12 +105,12 @@ func (r *LogRepo) MarkDoneBatch(ctx context.Context, tradeDate time.Time, dataTy
 
 	const chunkSize = 5000
 	const query = `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
 		SELECT $1::date, tk, $2, 'DONE', 1, rc, NULL, NOW(), NOW()
 		FROM UNNEST($3::text[], $4::int[]) AS t(tk, rc)
 		ON CONFLICT (trade_date, ticker, data_type) DO UPDATE SET
 			status        = 'DONE',
-			attempt_count = GREATEST(capture_logs.attempt_count, 1),
+			attempt_count = GREATEST(etl_capture_logs.attempt_count, 1),
 			row_count     = EXCLUDED.row_count,
 			error_message = NULL,
 			captured_at   = NOW(),
@@ -144,20 +144,20 @@ func (r *LogRepo) ListFailed(ctx context.Context, dataType string, tradeDate *ti
 	if tradeDate != nil {
 		rows, err = r.pool.Query(ctx, `
 			SELECT trade_date, ticker, data_type, attempt_count
-			FROM capture_logs
+			FROM etl_capture_logs
 			WHERE data_type = $1 AND status = 'FAILED' AND trade_date = $2
 			ORDER BY trade_date ASC, ticker ASC`,
 			dataType, *tradeDate)
 	} else {
 		rows, err = r.pool.Query(ctx, `
 			SELECT trade_date, ticker, data_type, attempt_count
-			FROM capture_logs
+			FROM etl_capture_logs
 			WHERE data_type = $1 AND status = 'FAILED'
 			ORDER BY trade_date ASC, ticker ASC`,
 			dataType)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("list failed capture_logs: %w", err)
+		return nil, fmt.Errorf("list failed etl_capture_logs: %w", err)
 	}
 	defer rows.Close()
 
@@ -174,11 +174,11 @@ func (r *LogRepo) ListFailed(ctx context.Context, dataType string, tradeDate *ti
 
 func (r *LogRepo) MarkFailed(ctx context.Context, tradeDate time.Time, ticker, dataType, errMsg string) error {
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, attempt_count, error_message, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, attempt_count, error_message, updated_at)
 		VALUES ($1, $2, $3, 'FAILED', 1, $4, NOW())
 		ON CONFLICT (trade_date, ticker, data_type) DO UPDATE SET
 			status        = 'FAILED',
-			attempt_count = capture_logs.attempt_count + 1,
+			attempt_count = etl_capture_logs.attempt_count + 1,
 			error_message = EXCLUDED.error_message,
 			updated_at    = NOW()`,
 		tradeDate, strings.ToUpper(strings.TrimSpace(ticker)), dataType, errMsg)
@@ -193,11 +193,11 @@ func (r *LogRepo) MarkDone(ctx context.Context, tradeDate time.Time, ticker, dat
 		attempts = 1
 	}
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
 		VALUES ($1, $2, $3, 'DONE', $4, $5, NULL, NOW(), NOW())
 		ON CONFLICT (trade_date, ticker, data_type) DO UPDATE SET
 			status        = 'DONE',
-			attempt_count = GREATEST(capture_logs.attempt_count, EXCLUDED.attempt_count),
+			attempt_count = GREATEST(etl_capture_logs.attempt_count, EXCLUDED.attempt_count),
 			row_count     = EXCLUDED.row_count,
 			error_message = NULL,
 			captured_at   = NOW(),
@@ -212,16 +212,16 @@ func (r *LogRepo) MarkDone(ctx context.Context, tradeDate time.Time, ticker, dat
 func (r *LogRepo) GetDashboardStats(ctx context.Context) (domain.DashboardStats, error) {
 	var st domain.DashboardStats
 
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM master_tickers WHERE is_active = TRUE`).Scan(&st.ActiveTickers); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM dim_tickers WHERE is_active = TRUE`).Scan(&st.ActiveTickers); err != nil {
 		return st, fmt.Errorf("count active tickers: %w", err)
 	}
 
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM broker_summaries`).Scan(&st.TotalBroksumRows); err != nil {
-		return st, fmt.Errorf("count broker_summaries: %w", err)
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM fact_broker_summaries`).Scan(&st.TotalBroksumRows); err != nil {
+		return st, fmt.Errorf("count fact_broker_summaries: %w", err)
 	}
 
 	var latestOB pgtype.Timestamptz
-	if err := r.pool.QueryRow(ctx, `SELECT MAX(captured_at) FROM orderbook_snapshots`).Scan(&latestOB); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT MAX(captured_at) FROM fact_orderbook_snapshots`).Scan(&latestOB); err != nil {
 		return st, fmt.Errorf("max orderbook captured_at: %w", err)
 	}
 	if latestOB.Valid {
@@ -230,8 +230,8 @@ func (r *LogRepo) GetDashboardStats(ctx context.Context) (domain.DashboardStats,
 	}
 
 	var latestDate pgtype.Date
-	if err := r.pool.QueryRow(ctx, `SELECT MAX(trade_date) FROM capture_logs`).Scan(&latestDate); err != nil {
-		return st, fmt.Errorf("max capture_logs date: %w", err)
+	if err := r.pool.QueryRow(ctx, `SELECT MAX(trade_date) FROM etl_capture_logs WHERE data_type = 'BROKSUM'`).Scan(&latestDate); err != nil {
+		return st, fmt.Errorf("max etl_capture_logs date: %w", err)
 	}
 	if latestDate.Valid {
 		st.LatestDate = latestDate.Time.Format("2006-01-02")
@@ -240,8 +240,8 @@ func (r *LogRepo) GetDashboardStats(ctx context.Context) (domain.DashboardStats,
 				COUNT(*) FILTER (WHERE status = 'DONE'),
 				COUNT(*) FILTER (WHERE status = 'PENDING'),
 				COUNT(*) FILTER (WHERE status = 'FAILED')
-			FROM capture_logs
-			WHERE trade_date = $1`, latestDate.Time).
+			FROM etl_capture_logs
+			WHERE trade_date = $1 AND data_type = 'BROKSUM'`, latestDate.Time).
 			Scan(&st.LatestDone, &st.LatestPending, &st.LatestFailed)
 		if err != nil {
 			return st, fmt.Errorf("count latest date statuses: %w", err)
@@ -262,7 +262,7 @@ func (r *LogRepo) GetRecentDateProgress(ctx context.Context, limit int) ([]domai
 			COUNT(*) FILTER (WHERE status = 'DONE') AS done_cnt,
 			COUNT(*) FILTER (WHERE status = 'PENDING') AS pending_cnt,
 			COUNT(*) FILTER (WHERE status = 'FAILED') AS failed_cnt
-		FROM capture_logs
+		FROM etl_capture_logs
 		GROUP BY trade_date, data_type
 		ORDER BY trade_date DESC, data_type ASC
 		LIMIT $1`, limit)
@@ -324,8 +324,8 @@ func (r *LogRepo) QueryLogs(ctx context.Context, f domain.LogFilter) ([]domain.C
 	}
 
 	var total int64
-	if err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM capture_logs "+where, args...).Scan(&total); err != nil {
-		return nil, 0, fmt.Errorf("count capture_logs: %w", err)
+	if err := r.pool.QueryRow(ctx, "SELECT COUNT(*) FROM etl_capture_logs "+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count etl_capture_logs: %w", err)
 	}
 
 	var sortCol string
@@ -358,14 +358,14 @@ func (r *LogRepo) QueryLogs(ctx context.Context, f domain.LogFilter) ([]domain.C
 
 	query := fmt.Sprintf(`
 		SELECT trade_date, ticker, data_type, status, attempt_count, row_count, COALESCE(error_message, ''), captured_at, updated_at
-		FROM capture_logs
+		FROM etl_capture_logs
 		%s
 		ORDER BY %s %s NULLS LAST, updated_at DESC, ticker ASC
 		LIMIT %s OFFSET %s`, where, sortCol, sortDir, limitPH, offsetPH)
 
 	rows, err := r.pool.Query(ctx, query, listArgs...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("query capture_logs: %w", err)
+		return nil, 0, fmt.Errorf("query etl_capture_logs: %w", err)
 	}
 	defer rows.Close()
 

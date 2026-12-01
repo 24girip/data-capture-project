@@ -1,0 +1,47 @@
+{
+  "message": "Successfully retrieved running trade data",
+  "data": {
+    "is_open_market": false,
+    "date": "2026-11-27",
+    "running_trade": [
+      {
+        "trade_number": "900012345",
+        "time": "15:59:52",
+        "code": "BBCA",
+        "price": "5,800",
+        "change": "+2.20%",
+        "lot": "1,250",
+        "action": "buy",
+        "market_board": "RG",
+        "buyer": "AK [F]",
+        "seller": "YP [D]"
+      },
+      {
+        "trade_number": "900012344",
+        "time": "15:59:48",
+        "symbol": "BBCA",
+        "price": 5775,
+        "change": "+1.76%",
+        "lot": 400,
+        "action": "sell",
+        "market_board": "MARKET_BOARD_REGULER",
+        "buyer": "PD",
+        "buyer_type": "TRADE_INVESTOR_TYPE_DOMESTIC",
+        "seller": "ZP",
+        "seller_type": "TRADE_INVESTOR_TYPE_FOREIGN"
+      },
+      {
+        "trade_number": "900012343",
+        "time": "15:50:01",
+        "code": "BBCA",
+        "price": "5,750",
+        "change": "+1.32%",
+        "lot": "100",
+        "action": "",
+        "market_board": "RG",
+        "buyer": "--",
+        "seller": ""
+      }
+    ]
+  }
+}

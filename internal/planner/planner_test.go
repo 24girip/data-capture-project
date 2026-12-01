@@ -109,22 +109,31 @@ func TestPlanBroksumDailyFlags(t *testing.T) {
 
 func TestIsIDXMarketOpen(t *testing.T) {
 	wib := time.FixedZone("WIB", 7*3600)
+	holidays := map[string]struct{}{"2026-11-24": {}}
 	cases := []struct {
 		name string
 		t    time.Time
 		want bool
 	}{
+		{"Mon pre-open before 08:45", time.Date(2026, 11, 23, 8, 44, 0, 0, wib), false},
+		{"Mon pre-open start 08:45", time.Date(2026, 11, 23, 8, 45, 0, 0, wib), true},
 		{"Mon session 1", time.Date(2026, 11, 23, 10, 0, 0, 0, wib), true},
 		{"Mon lunch break", time.Date(2026, 11, 23, 12, 30, 0, 0, wib), false},
 		{"Mon session 2", time.Date(2026, 11, 23, 14, 0, 0, 0, wib), true},
-		{"Mon closed", time.Date(2026, 11, 23, 16, 0, 0, 0, wib), false},
+		{"Mon pre-close/post-close 16:00", time.Date(2026, 11, 23, 16, 0, 0, 0, wib), true},
+		{"Mon post-close 16:14", time.Date(2026, 11, 23, 16, 14, 0, 0, wib), true},
+		{"Mon closed 16:15", time.Date(2026, 11, 23, 16, 15, 0, 0, wib), false},
+		{"Configured holiday closed", time.Date(2026, 11, 24, 10, 0, 0, 0, wib), false},
+		{"Fri pre-open 08:50", time.Date(2026, 11, 27, 8, 50, 0, 0, wib), true},
 		{"Fri session 1 open", time.Date(2026, 11, 27, 11, 0, 0, 0, wib), true},
 		{"Fri Friday prayer break", time.Date(2026, 11, 27, 12, 0, 0, 0, wib), false},
 		{"Fri session 2 open", time.Date(2026, 11, 27, 14, 15, 0, 0, wib), true},
+		{"Fri post-close 16:10", time.Date(2026, 11, 27, 16, 10, 0, 0, wib), true},
+		{"Fri closed 16:15", time.Date(2026, 11, 27, 16, 15, 0, 0, wib), false},
 		{"Saturday closed", time.Date(2026, 11, 28, 10, 0, 0, 0, wib), false},
 	}
 	for _, tc := range cases {
-		if got := IsIDXMarketOpen(tc.t); got != tc.want {
+		if got := IsIDXMarketOpen(tc.t, holidays); got != tc.want {
 			t.Errorf("%s: IsIDXMarketOpen(%v) = %v, want %v", tc.name, tc.t, got, tc.want)
 		}
 	}
@@ -191,5 +200,39 @@ func TestPlanBrokerBackfillDaysSkipsDoneDatesAndUnlisted(t *testing.T) {
 	}
 	if len(days[0].Tickers) != 2 {
 		t.Fatalf("expected 2 tickers on 2026-11-20, got %v", days[0].Tickers)
+	}
+}
+
+func TestIsTapeDateEligibleTradingDays(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	holidays := map[string]struct{}{
+		"2026-11-23": {}, // Monday holiday
+	}
+
+	// On Tuesday 2026-11-24 (after Mon holiday 2026-11-23), T-1 trading day is Friday 2026-11-20.
+	tue := time.Date(2026, 11, 24, 15, 0, 0, 0, wib)
+	cases := []struct {
+		date string
+		now  time.Time
+		want bool
+	}{
+		{"2026-11-24", tue, true},
+		{"2026-11-20", tue, true},
+		{"2026-11-19", tue, false},
+		// Normal Monday 2026-12-01 -> Friday 2026-11-27 would be T-1 if 12-01 is Tue (2026-12-01 is Tuesday -> T-1 is Mon 2026-11-30).
+		{"2026-11-30", time.Date(2026, 12, 1, 15, 0, 0, 0, wib), true},
+		{"2026-11-27", time.Date(2026, 12, 1, 15, 0, 0, 0, wib), false},
+		// Future date is not eligible.
+		{"2026-12-02", time.Date(2026, 12, 1, 15, 0, 0, 0, wib), false},
+	}
+
+	for _, tc := range cases {
+		dt, err := time.Parse("2006-01-02", tc.date)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := IsTapeDateEligible(dt, tc.now, holidays); got != tc.want {
+			t.Errorf("IsTapeDateEligible(%s, %s) = %v, want %v", tc.date, tc.now.Format("2006-01-02"), got, tc.want)
+		}
 	}
 }

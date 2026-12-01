@@ -1,0 +1,208 @@
+{{define "dd_heading_block"}}
+<div id="dd-heading" {{if .IsPartial}}hx-swap-oob="true"{{end}} class="flex flex-wrap items-start justify-between gap-3 min-w-0">
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white">{{.Ticker}}</h1>
+      {{if .Filter.BrokerCode}}
+      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-accent/15 text-accent text-xs font-mono">
+        <span>Tape Broker {{.Filter.BrokerCode}} ({{.Filter.BrokerSide}})</span>
+        <button type="button" onclick="filterDoneDetailBroker('', 'ANY')" class="text-white/70 hover:text-white" title="Clear broker filter">&times;</button>
+      </span>
+      {{end}}
+    </div>
+    <p class="mt-0.5 text-xs text-white/60 truncate">
+      {{if .CompanyName}}{{.CompanyName}}{{if .TradeDate}} · {{end}}{{end}}{{if .TradeDate}}<span class="font-mono text-accent">{{.TradeDate}}</span>{{end}}
+    </p>
+  </div>
+  <div class="flex items-center gap-2 shrink-0 text-xs">
+    <a href="/broksum?ticker={{.Ticker}}{{if .TradeDate}}&trade_date={{.TradeDate}}{{end}}{{if .Filter.BrokerCode}}&broker_code={{.Filter.BrokerCode}}{{end}}"
+       class="px-3 py-1.5 bg-accent/15 text-accent hover:bg-accent/25 font-medium transition-colors">
+      Broker Summary &rarr;
+    </a>
+  </div>
+</div>
+{{end}}
+
+{{define "dd_filter_summary_block"}}
+<span id="dd-filter-summary" {{if .IsPartial}}hx-swap-oob="true"{{end}} class="text-[11px] text-white/45 font-mono">
+  {{.Ticker}}{{if .TradeDate}} · {{.TradeDate}}{{end}} · {{len .TradeBook.Levels}} levels{{if .Dates}} · {{len .Dates}} dates{{end}}
+</span>
+{{end}}
+
+{{define "dd_dates_block"}}
+<div id="dd-dates-panel" {{if .IsPartial}}hx-swap-oob="true"{{end}}>
+  {{if .Dates}}
+  <div class="px-4 pb-3 pt-2 border-t border-white/5 flex flex-wrap items-center gap-1.5">
+    <span class="text-[11px] text-white/50 mr-1">{{if .HasTickerDates}}Captured dates for {{.Ticker}}:{{else}}Available market dates:{{end}}</span>
+    {{range .Dates}}
+    <button type="button"
+            onclick="selectDoneDetailDate('{{.}}')"
+            class="px-2 py-0.5 font-mono text-[11px] transition-colors {{if eq . $.TradeDate}}bg-accent/25 text-accent font-semibold{{else}}bg-surface text-white/70 hover:bg-white/10 hover:text-white{{end}}">
+      {{.}}
+    </button>
+    {{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{define "done_detail_view_partial"}}
+{{if .IsPartial}}
+{{template "dd_heading_block" .}}
+{{template "dd_filter_summary_block" .}}
+{{template "dd_dates_block" .}}
+{{end}}
+
+<!-- Linked Broker Summary Context Banner -->
+{{if or .BroksumBuys .BroksumSells}}
+<div class="bg-card p-3.5 border-l-2 border-accent min-w-0">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <div class="text-xs font-semibold text-white">
+      Broker Summary Context{{if .Filter.BrokerCode}} · <span class="text-accent font-mono">{{.Filter.BrokerCode}}</span>{{end}}
+      <span class="text-white/45 font-normal ml-1">({{.Ticker}} · {{.TradeDate}})</span>
+    </div>
+  </div>
+  {{if .Filter.BrokerCode}}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+    {{range .BroksumBuys}}
+    <div class="bg-surface px-3 py-2 flex items-center justify-between gap-3">
+      <div><span class="px-1.5 py-0.5 bg-accent/20 text-accent font-semibold mr-1.5">NET BUY</span><span class="font-semibold text-white">{{.BrokerCode}}</span> <span class="text-white/50">{{.BrokerType}}</span></div>
+      <div class="font-mono text-white/85">{{formatInt .Lot}} lot · {{formatCompactIDR .Value}} · Avg {{formatPrice .AvgPrice}} ({{formatInt .Freq}}x)</div>
+    </div>
+    {{end}}
+    {{range .BroksumSells}}
+    <div class="bg-surface px-3 py-2 flex items-center justify-between gap-3">
+      <div><span class="px-1.5 py-0.5 bg-rose-500/20 text-rose-300 font-semibold mr-1.5">NET SELL</span><span class="font-semibold text-white">{{.BrokerCode}}</span> <span class="text-white/50">{{.BrokerType}}</span></div>
+      <div class="font-mono text-white/85">{{formatInt .Lot}} lot · {{formatCompactIDR .Value}} · Avg {{formatPrice .AvgPrice}} ({{formatInt .Freq}}x)</div>
+    </div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-white/75">
+    <span>Buy Total: <strong class="text-accent">{{formatCompactIDR .BroksumBuyValue}}</strong> ({{formatInt .BroksumBuyLot}} lot, {{len .BroksumBuys}} brokers)</span>
+    <span>Sell Total: <strong class="text-rose-400">{{formatCompactIDR .BroksumSellValue}}</strong> ({{formatInt .BroksumSellLot}} lot, {{len .BroksumSells}} brokers)</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+<!-- Primary View: Trade Book (4-Card Summary Strip) -->
+{{$hakaPct := decRatioPct .TradeBook.BuyLot .TradeBook.SellLot}}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Matched Turnover</div>
+    <div class="mt-1 text-lg font-semibold text-white font-mono truncate">{{formatCompactIDR .TradeBook.TotalValue}}</div>
+    <div class="text-[11px] text-white/50 font-mono truncate">{{formatLot .TradeBook.TotalLot}} lot · {{formatInt .TradeBook.TotalFreq}} freq</div>
+  </div>
+
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-white/50">
+      <span>HAKA vs HAKI</span>
+      <span class="font-mono text-white/75">{{$hakaPct}}% / {{sub 100 $hakaPct}}%</span>
+    </div>
+    <div class="mt-2 h-1.5 w-full bg-rose-500/45 overflow-hidden">
+      <div class="h-full bg-accent" style="width: {{$hakaPct}}%"></div>
+    </div>
+    <div class="mt-1.5 flex items-center justify-between text-[11px] font-mono">
+      <span class="text-accent truncate">HAKA {{formatLot .TradeBook.BuyLot}} ({{formatInt .TradeBook.BuyFreq}})</span>
+      <span class="text-rose-400 truncate">HAKI {{formatLot .TradeBook.SellLot}} ({{formatInt .TradeBook.SellFreq}})</span>
+    </div>
+  </div>
+
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">VWAP &amp; Price Range</div>
+    <div class="mt-1 text-lg font-semibold text-white font-mono truncate">{{formatPrice .TradeBook.VWAP}}</div>
+    <div class="text-[11px] text-white/50 font-mono truncate">L {{formatPrice .TradeBook.LowPrice}} · H {{formatPrice .TradeBook.HighPrice}}{{if isPositive .TradeBook.PrevClose}} · Prev {{formatPrice .TradeBook.PrevClose}}{{end}}</div>
+  </div>
+
+  <div class="bg-card p-3.5 min-w-0">
+    <div class="text-[11px] uppercase tracking-wider text-white/50 truncate">Trade Book Coverage</div>
+    <div class="mt-1 text-lg font-semibold text-white font-mono truncate">{{len .TradeBook.Levels}} levels</div>
+    <div class="text-[11px] text-white/50 font-mono truncate">
+      {{if or (gt .TradeBook.PreOpenFreq 0) (gt .TradeBook.PostCloseFreq 0)}}
+      Pre {{formatLot .TradeBook.PreOpenLot}} · Post {{formatLot .TradeBook.PostCloseLot}}
+      {{else}}
+      Tape: {{.TapeState}}
+      {{end}}
+    </div>
+  </div>
+</div>
+
+<!-- Primary View: Aggregated Trade Book Table -->
+<div class="bg-card min-w-0">
+  <div class="px-4 py-2.5 bg-surface/60 border-b border-white/5 flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h2 class="text-sm font-semibold text-white">Trade Book (Price Diary)</h2>
+    </div>
+    <div class="flex items-center gap-2">
+      {{if .TradeBookLazyLoaded}}
+      <span class="px-2 py-0.5 bg-accent/20 text-accent text-[11px] font-mono">Loaded on demand</span>
+      {{end}}
+      <span class="text-xs text-white/50 font-mono">{{len .TradeBook.Levels}} price levels</span>
+    </div>
+  </div>
+  {{if .TradeBookNotice}}
+  <div class="px-4 py-2 bg-amber-500/10 border-b border-amber-500/20 text-xs text-amber-200 font-mono">
+    {{.TradeBookNotice}}
+  </div>
+  {{end}}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[780px] table-fixed text-xs text-left tabular-nums">
+      <thead class="bg-surface text-[11px] uppercase text-white/55">
+        <tr>
+          <th class="w-20 px-3 py-2">Price</th>
+          <th class="w-16 px-2 py-2 text-right">Chg</th>
+          <th class="w-24 px-2.5 py-2 text-right text-accent">HAKA Lot</th>
+          <th class="w-16 px-2 py-2 text-right text-accent">Freq</th>
+          <th class="w-24 px-2.5 py-2 text-right text-accent">Value</th>
+          <th class="w-24 px-2.5 py-2 text-right text-rose-400">HAKI Lot</th>
+          <th class="w-16 px-2 py-2 text-right text-rose-400">Freq</th>
+          <th class="w-24 px-2.5 py-2 text-right text-rose-400">Value</th>
+          <th class="w-28 px-3 py-2 text-right">Total Lot</th>
+          <th class="w-24 px-3 py-2">Split</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5 font-mono">
+        {{range .TradeBook.Levels}}
+        {{$barPct := decLotPct .TotalLot $.TradeBook.MaxLevelLot}}
+        {{$lvBuyPct := decRatioPct .BuyLot .SellLot}}
+        {{$chg := pctChange .Price .PrevClose}}
+        <tr class="hover:bg-white/[0.04] transition-colors">
+          <td class="px-3 py-1.5 font-semibold text-white">{{formatPrice .Price}}</td>
+          <td class="px-2 py-1.5 text-right text-[11px] {{if isPositive .PrevClose}}{{if lt $chg 0.0}}text-rose-400{{else if gt $chg 0.0}}text-accent{{else}}text-white/55{{end}}{{else}}text-white/40{{end}}">
+            {{if isPositive .PrevClose}}{{formatPct $chg}}{{else}}—{{end}}
+          </td>
+          <td class="px-2.5 py-1.5 text-right text-emerald-300">{{formatLot .BuyLot}}</td>
+          <td class="px-2 py-1.5 text-right text-white/60">{{formatInt .BuyFreq}}</td>
+          <td class="px-2.5 py-1.5 text-right text-white/80 truncate">{{formatCompactIDR .BuyValue}}</td>
+          <td class="px-2.5 py-1.5 text-right text-rose-300">{{formatLot .SellLot}}</td>
+          <td class="px-2 py-1.5 text-right text-white/60">{{formatInt .SellFreq}}</td>
+          <td class="px-2.5 py-1.5 text-right text-white/80 truncate">{{formatCompactIDR .SellValue}}</td>
+          <td class="px-3 py-1.5 text-right text-white">
+            <div>{{formatLot .TotalLot}}</div>
+            <div class="mt-0.5 h-1 w-full bg-white/5 overflow-hidden">
+              <div class="h-full bg-accent/70 ml-auto" style="width: {{$barPct}}%"></div>
+            </div>
+          </td>
+          <td class="px-3 py-1.5">
+            <div class="h-1.5 w-full bg-rose-500/45 overflow-hidden" title="HAKA {{$lvBuyPct}}% / HAKI {{sub 100 $lvBuyPct}}%">
+              <div class="h-full bg-accent" style="width: {{$lvBuyPct}}%"></div>
+            </div>
+          </td>
+        </tr>
+        {{else}}
+        <tr>
+          <td colspan="10" class="px-4 py-8 text-center text-white/45 font-sans space-y-2">
+            <div>No Trade Book stored for <strong class="text-white">{{.Ticker}}</strong>{{if .TradeDate}} on <span class="font-mono text-white">{{.TradeDate}}</span>{{end}}.</div>
+            <div class="text-xs font-mono text-white/60">stockbit-capture broksum daily --tickers {{.Ticker}}{{if .TradeDate}} --date {{.TradeDate}}{{end}}</div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Secondary View: Collapsible Lazy-Loaded Running Trade Tape -->
+{{template "done_detail_tape_panel" .}}
+{{end}}

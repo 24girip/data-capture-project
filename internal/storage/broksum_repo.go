@@ -29,8 +29,8 @@ func NewBroksumRepo(pool *pgxpool.Pool) *BroksumRepo {
 	return &BroksumRepo{pool: pool}
 }
 
-// SaveBatch writes normalized BrokerSummary rows and updates capture_logs to DONE
-// in one PostgreSQL transaction. Zero-trade stocks still update capture_logs with row_count = 0.
+// SaveBatch writes normalized BrokerSummary rows and updates etl_capture_logs to DONE
+// in one PostgreSQL transaction. Zero-trade stocks still update etl_capture_logs with row_count = 0.
 func (r *BroksumRepo) SaveBatch(ctx context.Context, items []BroksumResult) error {
 	if len(items) == 0 {
 		return nil
@@ -44,7 +44,7 @@ func (r *BroksumRepo) SaveBatch(ctx context.Context, items []BroksumResult) erro
 
 	batch := &pgx.Batch{}
 	const upsertSQL = `
-		INSERT INTO broker_summaries (
+		INSERT INTO fact_broker_summaries (
 			trade_date, ticker, broker_code, side, broker_type,
 			lot, gross_shares, value, gross_value, avg_price, freq,
 			transaction_type, market_board, investor_type
@@ -53,18 +53,18 @@ func (r *BroksumRepo) SaveBatch(ctx context.Context, items []BroksumResult) erro
 		DO UPDATE SET
 			broker_type  = EXCLUDED.broker_type,
 			lot          = EXCLUDED.lot,
-			gross_shares = CASE WHEN EXCLUDED.gross_shares > 0 THEN EXCLUDED.gross_shares ELSE broker_summaries.gross_shares END,
+			gross_shares = CASE WHEN EXCLUDED.gross_shares > 0 THEN EXCLUDED.gross_shares ELSE fact_broker_summaries.gross_shares END,
 			value        = EXCLUDED.value,
-			gross_value  = CASE WHEN EXCLUDED.gross_value > 0 THEN EXCLUDED.gross_value ELSE broker_summaries.gross_value END,
+			gross_value  = CASE WHEN EXCLUDED.gross_value > 0 THEN EXCLUDED.gross_value ELSE fact_broker_summaries.gross_value END,
 			avg_price    = EXCLUDED.avg_price,
-			freq         = CASE WHEN EXCLUDED.freq > 0 THEN EXCLUDED.freq ELSE broker_summaries.freq END`
+			freq         = CASE WHEN EXCLUDED.freq > 0 THEN EXCLUDED.freq ELSE fact_broker_summaries.freq END`
 
 	const logDoneSQL = `
-		INSERT INTO capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
+		INSERT INTO etl_capture_logs (trade_date, ticker, data_type, status, attempt_count, row_count, error_message, captured_at, updated_at)
 		VALUES ($1, $2, 'BROKSUM', 'DONE', $3, $4, NULL, NOW(), NOW())
 		ON CONFLICT (trade_date, ticker, data_type) DO UPDATE SET
 			status        = 'DONE',
-			attempt_count = GREATEST(capture_logs.attempt_count, EXCLUDED.attempt_count),
+			attempt_count = GREATEST(etl_capture_logs.attempt_count, EXCLUDED.attempt_count),
 			row_count     = EXCLUDED.row_count,
 			error_message = NULL,
 			captured_at   = NOW(),
@@ -120,7 +120,7 @@ func (r *BroksumRepo) SaveBatch(ctx context.Context, items []BroksumResult) erro
 	return nil
 }
 
-// SaveRows bulk-upserts BrokerSummary rows via PostgreSQL UNNEST without touching capture_logs.
+// SaveRows bulk-upserts BrokerSummary rows via PostgreSQL UNNEST without touching etl_capture_logs.
 // Existing non-zero gross_shares, gross_value, and freq are preserved if excluded values are 0.
 func (r *BroksumRepo) SaveRows(ctx context.Context, rows []domain.BrokerSummary) error {
 	if len(rows) == 0 {
@@ -150,7 +150,7 @@ func (r *BroksumRepo) SaveRows(ctx context.Context, rows []domain.BrokerSummary)
 
 	const chunkSize = 2000
 	const query = `
-		INSERT INTO broker_summaries (
+		INSERT INTO fact_broker_summaries (
 			trade_date, ticker, broker_code, side, broker_type,
 			lot, gross_shares, value, gross_value, avg_price, freq,
 			transaction_type, market_board, investor_type
@@ -166,11 +166,11 @@ func (r *BroksumRepo) SaveRows(ctx context.Context, rows []domain.BrokerSummary)
 		DO UPDATE SET
 			broker_type  = EXCLUDED.broker_type,
 			lot          = EXCLUDED.lot,
-			gross_shares = CASE WHEN EXCLUDED.gross_shares > 0 THEN EXCLUDED.gross_shares ELSE broker_summaries.gross_shares END,
+			gross_shares = CASE WHEN EXCLUDED.gross_shares > 0 THEN EXCLUDED.gross_shares ELSE fact_broker_summaries.gross_shares END,
 			value        = EXCLUDED.value,
-			gross_value  = CASE WHEN EXCLUDED.gross_value > 0 THEN EXCLUDED.gross_value ELSE broker_summaries.gross_value END,
+			gross_value  = CASE WHEN EXCLUDED.gross_value > 0 THEN EXCLUDED.gross_value ELSE fact_broker_summaries.gross_value END,
 			avg_price    = EXCLUDED.avg_price,
-			freq         = CASE WHEN EXCLUDED.freq > 0 THEN EXCLUDED.freq ELSE broker_summaries.freq END`
+			freq         = CASE WHEN EXCLUDED.freq > 0 THEN EXCLUDED.freq ELSE fact_broker_summaries.freq END`
 
 	for start := 0; start < len(dedup); start += chunkSize {
 		end := start + chunkSize
@@ -239,7 +239,7 @@ func (r *BroksumRepo) QueryBroksum(ctx context.Context, f domain.BroksumFilter) 
 		return nil, nil, nil
 	}
 
-	conds := []string{"broker_summaries.ticker = $1", "broker_summaries.trade_date = $2"}
+	conds := []string{"fact_broker_summaries.ticker = $1", "fact_broker_summaries.trade_date = $2"}
 	args := []any{tkr, td}
 	addCond := func(expr string, val any) {
 		args = append(args, val)
@@ -247,31 +247,31 @@ func (r *BroksumRepo) QueryBroksum(ctx context.Context, f domain.BroksumFilter) 
 	}
 
 	if bt := strings.TrimSpace(f.BrokerType); bt != "" && !strings.EqualFold(bt, "ALL") {
-		addCond("LOWER(COALESCE(broker_summaries.broker_type, '')) = LOWER($%d)", bt)
+		addCond("LOWER(COALESCE(fact_broker_summaries.broker_type, '')) = LOWER($%d)", bt)
 	}
 	if bc := strings.ToUpper(strings.TrimSpace(f.BrokerCode)); bc != "" {
-		addCond("broker_summaries.broker_code ILIKE $%d", "%"+bc+"%")
+		addCond("fact_broker_summaries.broker_code ILIKE $%d", "%"+bc+"%")
 	}
 	if side := strings.ToUpper(strings.TrimSpace(f.Side)); side == domain.SideBuy || side == domain.SideSell {
-		addCond("broker_summaries.side = $%d", side)
+		addCond("fact_broker_summaries.side = $%d", side)
 	}
 
 	var sortCol string
 	switch strings.ToLower(strings.TrimSpace(f.SortBy)) {
 	case "lot":
-		sortCol = "broker_summaries.lot"
+		sortCol = "fact_broker_summaries.lot"
 	case "gross_value":
-		sortCol = "COALESCE(broker_summaries.gross_value, 0)"
+		sortCol = "COALESCE(fact_broker_summaries.gross_value, 0)"
 	case "avg_price":
-		sortCol = "broker_summaries.avg_price"
+		sortCol = "fact_broker_summaries.avg_price"
 	case "freq":
-		sortCol = "COALESCE(broker_summaries.freq, 0)"
+		sortCol = "COALESCE(fact_broker_summaries.freq, 0)"
 	case "broker_code":
-		sortCol = "broker_summaries.broker_code"
+		sortCol = "fact_broker_summaries.broker_code"
 	case "broker_type":
-		sortCol = "COALESCE(broker_summaries.broker_type, '')"
+		sortCol = "COALESCE(fact_broker_summaries.broker_type, '')"
 	default:
-		sortCol = "broker_summaries.value"
+		sortCol = "fact_broker_summaries.value"
 	}
 
 	sortDir := "DESC"
@@ -282,29 +282,29 @@ func (r *BroksumRepo) QueryBroksum(ctx context.Context, f domain.BroksumFilter) 
 	// Alias text casts so ORDER BY references numeric columns rather than output text aliases.
 	query := fmt.Sprintf(`
 		SELECT
-			broker_summaries.trade_date,
-			broker_summaries.ticker,
-			broker_summaries.broker_code,
-			broker_summaries.side,
-			COALESCE(broker_summaries.broker_type, ''),
-			broker_summaries.lot,
-			COALESCE(broker_summaries.gross_shares, 0),
-			broker_summaries.value::text AS value_text,
-			COALESCE(broker_summaries.gross_value, 0)::text AS gross_value_text,
-			broker_summaries.avg_price::text AS avg_price_text,
-			COALESCE(broker_summaries.freq, 0),
-			broker_summaries.transaction_type,
-			broker_summaries.market_board,
-			broker_summaries.investor_type,
-			broker_summaries.created_at
-		FROM broker_summaries
+			fact_broker_summaries.trade_date,
+			fact_broker_summaries.ticker,
+			fact_broker_summaries.broker_code,
+			fact_broker_summaries.side,
+			COALESCE(fact_broker_summaries.broker_type, ''),
+			fact_broker_summaries.lot,
+			COALESCE(fact_broker_summaries.gross_shares, 0),
+			fact_broker_summaries.value::text AS value_text,
+			COALESCE(fact_broker_summaries.gross_value, 0)::text AS gross_value_text,
+			fact_broker_summaries.avg_price::text AS avg_price_text,
+			COALESCE(fact_broker_summaries.freq, 0),
+			fact_broker_summaries.transaction_type,
+			fact_broker_summaries.market_board,
+			fact_broker_summaries.investor_type,
+			fact_broker_summaries.created_at
+		FROM fact_broker_summaries
 		WHERE %s
-		ORDER BY %s %s, broker_summaries.value DESC, broker_summaries.lot DESC, broker_summaries.broker_code ASC`,
+		ORDER BY %s %s, fact_broker_summaries.value DESC, fact_broker_summaries.lot DESC, fact_broker_summaries.broker_code ASC`,
 		strings.Join(conds, " AND "), sortCol, sortDir)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, nil, fmt.Errorf("query broker_summaries: %w", err)
+		return nil, nil, fmt.Errorf("query fact_broker_summaries: %w", err)
 	}
 	defer rows.Close()
 
@@ -345,14 +345,14 @@ func (r *BroksumRepo) GetAvailableDates(ctx context.Context, ticker string, limi
 	if tkr != "" {
 		rows, err = r.pool.Query(ctx, `
 			SELECT DISTINCT trade_date
-			FROM broker_summaries
+			FROM fact_broker_summaries
 			WHERE ticker = $1
 			ORDER BY trade_date DESC
 			LIMIT $2`, tkr, limit)
 	} else {
 		rows, err = r.pool.Query(ctx, `
 			SELECT DISTINCT trade_date
-			FROM broker_summaries
+			FROM fact_broker_summaries
 			ORDER BY trade_date DESC
 			LIMIT $1`, limit)
 	}
@@ -379,7 +379,7 @@ func (r *BroksumRepo) GetMarketOverview(ctx context.Context, topLimit int) (doma
 	var out domain.MarketBroksumOverview
 
 	var latest pgtype.Date
-	if err := r.pool.QueryRow(ctx, `SELECT MAX(trade_date) FROM broker_summaries`).Scan(&latest); err != nil {
+	if err := r.pool.QueryRow(ctx, `SELECT MAX(trade_date) FROM fact_broker_summaries`).Scan(&latest); err != nil {
 		return out, fmt.Errorf("max broksum trade_date: %w", err)
 	}
 	if !latest.Valid {
@@ -397,7 +397,7 @@ func (r *BroksumRepo) GetMarketOverview(ctx context.Context, topLimit int) (doma
 			COALESCE(SUM(lot) FILTER (WHERE side = 'BUY'), 0),
 			(COALESCE(SUM(value) FILTER (WHERE side = 'BUY' AND broker_type = 'Asing'), 0)
 			 - COALESCE(SUM(value) FILTER (WHERE side = 'SELL' AND broker_type = 'Asing'), 0))::text
-		FROM broker_summaries
+		FROM fact_broker_summaries
 		WHERE trade_date = $1`, td).
 		Scan(&out.TickersCovered, &buyStr, &sellStr, &out.TotalBuyLot, &foreignStr)
 	if err != nil {
@@ -434,11 +434,11 @@ func (r *BroksumRepo) queryMarketFlows(ctx context.Context, td time.Time, having
 			COALESCE(SUM(b.lot) FILTER (WHERE b.side = 'BUY'), 0),
 			(COALESCE(SUM(b.value) FILTER (WHERE b.side = 'BUY' AND b.broker_type = 'Asing'), 0)
 			 - COALESCE(SUM(b.value) FILTER (WHERE b.side = 'SELL' AND b.broker_type = 'Asing'), 0))::text,
-			COALESCE((SELECT bs.broker_code FROM broker_summaries bs WHERE bs.trade_date = $1 AND bs.ticker = b.ticker AND bs.side = 'BUY' ORDER BY bs.value DESC, bs.lot DESC LIMIT 1), ''),
-			COALESCE((SELECT bs.broker_code FROM broker_summaries bs WHERE bs.trade_date = $1 AND bs.ticker = b.ticker AND bs.side = 'SELL' ORDER BY bs.value DESC, bs.lot DESC LIMIT 1), ''),
+			COALESCE((SELECT bs.broker_code FROM fact_broker_summaries bs WHERE bs.trade_date = $1 AND bs.ticker = b.ticker AND bs.side = 'BUY' ORDER BY bs.value DESC, bs.lot DESC LIMIT 1), ''),
+			COALESCE((SELECT bs.broker_code FROM fact_broker_summaries bs WHERE bs.trade_date = $1 AND bs.ticker = b.ticker AND bs.side = 'SELL' ORDER BY bs.value DESC, bs.lot DESC LIMIT 1), ''),
 			COUNT(DISTINCT b.broker_code)
-		FROM broker_summaries b
-		LEFT JOIN master_tickers m ON m.ticker = b.ticker
+		FROM fact_broker_summaries b
+		LEFT JOIN dim_tickers m ON m.ticker = b.ticker
 		WHERE b.trade_date = $1
 		GROUP BY b.ticker, m.company_name
 		%s
@@ -487,12 +487,12 @@ func (r *BroksumRepo) GetEmitterTrend(ctx context.Context, ticker string, random
 	}
 
 	var companyName string
-	_ = r.pool.QueryRow(ctx, `SELECT COALESCE(company_name, '') FROM master_tickers WHERE ticker = $1`, tkr).Scan(&companyName)
+	_ = r.pool.QueryRow(ctx, `SELECT COALESCE(company_name, '') FROM dim_tickers WHERE ticker = $1`, tkr).Scan(&companyName)
 
 	rows, err := r.pool.Query(ctx, `
 		WITH recent_dates AS (
 			SELECT DISTINCT trade_date
-			FROM broker_summaries
+			FROM fact_broker_summaries
 			WHERE ticker = $1
 			ORDER BY trade_date DESC
 			LIMIT 30
@@ -507,7 +507,7 @@ func (r *BroksumRepo) GetEmitterTrend(ctx context.Context, ticker string, random
 				b.avg_price,
 				b.broker_code,
 				ROW_NUMBER() OVER (PARTITION BY b.trade_date, b.side ORDER BY b.value DESC, b.lot DESC) AS rn
-			FROM broker_summaries b
+			FROM fact_broker_summaries b
 			INNER JOIN recent_dates d ON d.trade_date = b.trade_date
 			WHERE b.ticker = $1
 		)
@@ -604,19 +604,19 @@ func (r *BroksumRepo) pickTrendTicker(ctx context.Context, exclude string) (stri
 		args []any
 	}{
 		{
-			sql:  `SELECT ticker FROM broker_summaries WHERE ticker <> $1 GROUP BY ticker HAVING COUNT(DISTINCT trade_date) >= 2 ORDER BY RANDOM() LIMIT 1`,
+			sql:  `SELECT ticker FROM fact_broker_summaries WHERE ticker <> $1 GROUP BY ticker HAVING COUNT(DISTINCT trade_date) >= 2 ORDER BY RANDOM() LIMIT 1`,
 			args: []any{exclude},
 		},
 		{
-			sql:  `SELECT ticker FROM broker_summaries GROUP BY ticker HAVING COUNT(DISTINCT trade_date) >= 2 ORDER BY RANDOM() LIMIT 1`,
+			sql:  `SELECT ticker FROM fact_broker_summaries GROUP BY ticker HAVING COUNT(DISTINCT trade_date) >= 2 ORDER BY RANDOM() LIMIT 1`,
 			args: nil,
 		},
 		{
-			sql:  `SELECT ticker FROM broker_summaries WHERE ticker <> $1 GROUP BY ticker ORDER BY RANDOM() LIMIT 1`,
+			sql:  `SELECT ticker FROM fact_broker_summaries WHERE ticker <> $1 GROUP BY ticker ORDER BY RANDOM() LIMIT 1`,
 			args: []any{exclude},
 		},
 		{
-			sql:  `SELECT ticker FROM broker_summaries GROUP BY ticker ORDER BY RANDOM() LIMIT 1`,
+			sql:  `SELECT ticker FROM fact_broker_summaries GROUP BY ticker ORDER BY RANDOM() LIMIT 1`,
 			args: nil,
 		},
 	}
@@ -635,4 +635,41 @@ func (r *BroksumRepo) pickTrendTicker(ctx context.Context, exclude string) (stri
 		}
 	}
 	return "", nil
+}
+
+// ListTickersByTurnover returns tickers from fact_broker_summaries on tradeDate ordered by
+// total IDR turnover descending (ignoring zero-value tickers). When limit > 0, at most
+// limit tickers are returned.
+func (r *BroksumRepo) ListTickersByTurnover(ctx context.Context, tradeDate string, limit int) ([]string, error) {
+	dateStr := strings.TrimSpace(tradeDate)
+	if dateStr == "" {
+		return nil, nil
+	}
+	query := `
+		SELECT ticker
+		FROM fact_broker_summaries
+		WHERE trade_date = $1::date
+		GROUP BY ticker
+		HAVING COALESCE(SUM(value), 0) > 0
+		ORDER BY COALESCE(SUM(value), 0) DESC, ticker ASC`
+	args := []any{dateStr}
+	if limit > 0 {
+		query += ` LIMIT $2`
+		args = append(args, limit)
+	}
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list tickers by turnover: %w", err)
+	}
+	defer rows.Close()
+
+	var tickers []string
+	for rows.Next() {
+		var tkr string
+		if err := rows.Scan(&tkr); err != nil {
+			return nil, fmt.Errorf("scan turnover ticker: %w", err)
+		}
+		tickers = append(tickers, tkr)
+	}
+	return tickers, rows.Err()
 }

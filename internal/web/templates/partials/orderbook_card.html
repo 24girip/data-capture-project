@@ -1,0 +1,200 @@
+{{define "orderbook_card_partial"}}
+<div id="ob-card-{{.SlotID}}"
+     data-slot="{{.SlotID}}"
+     data-ticker="{{.Ticker}}"
+     class="bg-card flex flex-col min-w-0 overflow-hidden"
+     {{if .PollingActive}}
+     hx-get="/partials/orderbook/card?ticker={{.Ticker}}&slot={{.SlotID}}&mode=live"
+     hx-trigger="every {{.PollSec}}s [!this.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT']"
+     hx-swap="outerHTML"
+     {{end}}>
+
+  <!-- 1. Card Header -->
+  <div class="px-3 py-2.5 bg-surface/80 border-b border-white/5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <input type="text"
+             value="{{.Ticker}}"
+             maxlength="10"
+             aria-label="Card ticker"
+             onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}"
+             onchange="window.obGrid && window.obGrid.swapTicker('{{.SlotID}}', '{{.Ticker}}', this.value)"
+             class="w-20 bg-card px-2 py-1 text-xs font-mono font-bold text-white uppercase outline-none focus:ring-1 focus:ring-accent">
+      {{if .Snapshot}}
+      {{$delta := priceDelta .Snapshot.LastPrice .Snapshot.PrevClose}}
+      {{$chg := pctChange .Snapshot.LastPrice .Snapshot.PrevClose}}
+      <div class="flex items-baseline gap-1.5 min-w-0 font-mono">
+        <span class="text-lg font-bold {{priceCompareClass .Snapshot.LastPrice .Snapshot.PrevClose}}">{{formatPrice .Snapshot.LastPrice}}</span>
+        {{if not (decIsZero .Snapshot.PrevClose)}}
+        <span class="text-xs {{priceCompareClass .Snapshot.LastPrice .Snapshot.PrevClose}} truncate">{{formatSignedPrice $delta}} ({{formatPct $chg}})</span>
+        {{end}}
+      </div>
+      {{else}}
+      <span class="text-xs font-mono text-white/45">—</span>
+      {{end}}
+    </div>
+
+    <div class="flex items-center gap-1 shrink-0">
+      <span id="ob-pin-{{.SlotID}}" class="mr-0.5"></span>
+      <button type="button"
+              hx-post="/partials/orderbook/pin?ticker={{.Ticker}}"
+              hx-target="#ob-pin-{{.SlotID}}"
+              hx-swap="innerHTML"
+              {{if or (not .MarketOpen) (not .Snapshot)}}disabled{{end}}
+              title="{{if .MarketOpen}}Pin snapshot to PostgreSQL now{{else}}Pin disabled outside active IDX hours{{end}}"
+              class="px-2 py-1 text-xs font-mono bg-white/5 hover:bg-accent/20 text-white/75 hover:text-accent disabled:opacity-35 disabled:cursor-not-allowed transition-colors">
+        Pin
+      </button>
+      <a href="/broksum?ticker={{.Ticker}}{{if .TradeDateStr}}&trade_date={{.TradeDateStr}}{{end}}"
+         title="Open Broker Summary"
+         class="px-2 py-1 text-xs font-mono bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors">BS</a>
+      <a href="/done-details?ticker={{.Ticker}}{{if .TradeDateStr}}&trade_date={{.TradeDateStr}}{{end}}"
+         title="Open Trade Book &amp; Running Tape"
+         class="px-2 py-1 text-xs font-mono bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors">TB</a>
+      <button type="button"
+              onclick="window.obGrid && window.obGrid.toggleOverride('{{.SlotID}}', '{{.Ticker}}')"
+              title="Per-card snapshot time override"
+              class="p-1.5 {{if .Override}}bg-accent/20 text-accent{{else}}bg-white/5 text-white/70 hover:text-white{{end}} transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </button>
+      <button type="button"
+              onclick="window.obGrid && window.obGrid.remove('{{.SlotID}}', '{{.Ticker}}')"
+              title="Remove card"
+              class="p-1.5 bg-white/5 hover:bg-rose-500/25 text-white/60 hover:text-rose-300 transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Per-Card Snapshot Override Bar -->
+  <div id="ob-ov-{{.SlotID}}" class="{{if not .Override}}hidden{{end}} px-3 py-2 bg-surface/50 border-b border-white/5 flex flex-wrap items-center gap-2 text-xs">
+    <span class="font-mono text-white/55">Snapshot:</span>
+    <select aria-label="Card snapshot selector"
+            onchange="window.obGrid && window.obGrid.applySnapshotOverride('{{.SlotID}}', '{{.Ticker}}', this.value)"
+            class="flex-1 min-w-0 bg-card px-2 py-1 text-xs font-mono text-white outline-none focus:ring-1 focus:ring-accent">
+      {{range .Snapshots}}
+      <option value="{{.ID}}" {{if eq .ID $.SnapshotID}}selected{{end}}>{{formatTime .CapturedAt}} ({{formatPrice .LastPrice}})</option>
+      {{else}}
+      <option value="" disabled selected>No archived snapshots</option>
+      {{end}}
+    </select>
+    {{if .Override}}
+    <button type="button"
+            onclick="window.obGrid && window.obGrid.clearOverride('{{.SlotID}}', '{{.Ticker}}')"
+            class="px-2.5 py-1 font-mono bg-white/10 text-white/75 hover:text-white">
+      Global
+    </button>
+    {{end}}
+  </div>
+
+  <!-- Status Strip -->
+  <div class="px-3 py-1.5 bg-surface/30 border-b border-white/5 flex items-center justify-between gap-2 text-xs font-mono">
+    <span class="inline-flex items-center gap-1.5 {{if .PollingActive}}text-accent{{else}}text-white/55{{end}} truncate">
+      {{if .PollingActive}}<span class="inline-block h-2 w-2 rounded-full bg-accent animate-pulse"></span>{{end}}{{.SourceLabel}}{{if .Snapshot}} · {{formatTimeShort .Snapshot.CapturedAt}}{{end}}
+    </span>
+    {{if .StatusNote}}
+    <span class="text-amber-300/90 truncate" title="{{.StatusNote}}">{{.StatusNote}}</span>
+    {{end}}
+  </div>
+
+  {{if .Snapshot}}
+  <!-- 2. Quote Metadata Grid (3 columns x 4 rows) -->
+  <div class="grid grid-cols-3 gap-x-3 gap-y-1 px-3 py-2 border-b border-white/5 text-xs font-mono tabular-nums">
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Open</span><span class="{{priceCompareClass .Snapshot.OpenPrice .Snapshot.PrevClose}}">{{if decIsZero .Snapshot.OpenPrice}}—{{else}}{{formatPrice .Snapshot.OpenPrice}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Prev</span><span class="text-white/80">{{if decIsZero .Snapshot.PrevClose}}—{{else}}{{formatPrice .Snapshot.PrevClose}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Lot</span><span class="text-white/85">{{if gt .Snapshot.VolumeLot 0}}{{formatCompactInt .Snapshot.VolumeLot}}{{else}}—{{end}}</span></div>
+
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">High</span><span class="{{priceCompareClass .Snapshot.HighPrice .Snapshot.PrevClose}}">{{if decIsZero .Snapshot.HighPrice}}—{{else}}{{formatPrice .Snapshot.HighPrice}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">ARA</span><span class="text-accent/90">{{if decIsZero .Snapshot.ARAPrice}}—{{else}}{{formatPrice .Snapshot.ARAPrice}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Val</span><span class="text-white/85">{{if decIsZero .Snapshot.ValueIDR}}—{{else}}{{formatCompactDec .Snapshot.ValueIDR}}{{end}}</span></div>
+
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Low</span><span class="{{priceCompareClass .Snapshot.LowPrice .Snapshot.PrevClose}}">{{if decIsZero .Snapshot.LowPrice}}—{{else}}{{formatPrice .Snapshot.LowPrice}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">ARB</span><span class="text-rose-400/90">{{if decIsZero .Snapshot.ARBPrice}}—{{else}}{{formatPrice .Snapshot.ARBPrice}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Avg</span><span class="{{priceCompareClass .Snapshot.AvgPrice .Snapshot.PrevClose}}">{{if decIsZero .Snapshot.AvgPrice}}—{{else}}{{formatPrice .Snapshot.AvgPrice}}{{end}}</span></div>
+
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">F Buy</span><span class="text-accent/90">{{if decIsZero .Snapshot.ForeignBuy}}—{{else}}{{formatCompactDec .Snapshot.ForeignBuy}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">F Sell</span><span class="text-rose-400/90">{{if decIsZero .Snapshot.ForeignSell}}—{{else}}{{formatCompactDec .Snapshot.ForeignSell}}{{end}}</span></div>
+    <div class="flex items-center justify-between gap-1"><span class="text-white/45">Freq</span><span class="text-white/85">{{if gt .Snapshot.Freq 0}}{{formatCompactInt .Snapshot.Freq}}{{else}}—{{end}}</span></div>
+  </div>
+
+  <!-- 3. 6-Column Compact Price Ladder (Freq | Lot | Bid | Offer | Lot | Freq) -->
+  <div class="overflow-x-auto">
+    <table class="w-full table-auto text-xs font-mono tabular-nums">
+      <thead class="bg-surface text-xs uppercase text-white/50">
+        <tr>
+          <th class="px-2 py-1.5 text-right">Freq</th>
+          <th class="px-2 py-1.5 text-right">Lot</th>
+          <th class="px-2 py-1.5 text-right border-r border-white/10">Bid</th>
+          <th class="px-2 py-1.5 text-left">Offer</th>
+          <th class="px-2 py-1.5 text-left">Lot</th>
+          <th class="px-2 py-1.5 text-left">Freq</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-white/5">
+        {{if not (decIsZero .Snapshot.IEP)}}
+        <tr class="bg-amber-500/10 text-amber-200 font-semibold">
+          <td class="px-2 py-1 text-right">—</td>
+          <td class="px-2 py-1 text-right">{{if gt .Snapshot.IEV 0}}{{formatInt .Snapshot.IEV}}{{else}}—{{end}}</td>
+          <td class="px-2 py-1 text-right border-r border-white/10">IEP {{formatPrice .Snapshot.IEP}}</td>
+          <td class="px-2 py-1 text-left">{{formatPrice .Snapshot.IEP}}</td>
+          <td class="px-2 py-1 text-left">{{if gt .Snapshot.IEV 0}}{{formatInt .Snapshot.IEV}}{{else}}—{{end}}</td>
+          <td class="px-2 py-1 text-left">AUC</td>
+        </tr>
+        {{end}}
+
+        {{range .Ladder}}
+        <tr class="hover:bg-white/[0.03]">
+          <td class="px-2 py-1 text-right {{if .BidWhale}}text-amber-300 font-bold bg-amber-500/10{{else}}text-white/55{{end}}">
+            {{if .HasBid}}{{.BidQueue}}{{else}}—{{end}}
+          </td>
+          <td class="px-2 py-1 text-right relative {{if .BidWhale}}text-amber-300 font-bold bg-amber-500/10{{else}}text-emerald-200{{end}}">
+            {{if .HasBid}}
+            <div class="relative flex items-center justify-end">
+              <div class="absolute right-0 top-0 bottom-0 bg-accent/20 pointer-events-none" style="width: {{lotPct .BidLot $.MaxSideLot}}%"></div>
+              <span class="relative z-10">{{formatInt .BidLot}}</span>
+            </div>
+            {{else}}—{{end}}
+          </td>
+          <td class="px-2 py-1 text-right font-semibold border-r border-white/10 {{if .HasBid}}{{priceCompareClass .BidPrice $.Snapshot.PrevClose}}{{else}}text-white/30{{end}}">
+            {{if .HasBid}}{{formatPrice .BidPrice}}{{else}}—{{end}}
+          </td>
+
+          <td class="px-2 py-1 text-left font-semibold {{if .HasAsk}}{{priceCompareClass .AskPrice $.Snapshot.PrevClose}}{{else}}text-white/30{{end}}">
+            {{if .HasAsk}}{{formatPrice .AskPrice}}{{else}}—{{end}}
+          </td>
+          <td class="px-2 py-1 text-left relative {{if .AskWhale}}text-amber-300 font-bold bg-amber-500/10{{else}}text-rose-200{{end}}">
+            {{if .HasAsk}}
+            <div class="relative flex items-center justify-start">
+              <div class="absolute left-0 top-0 bottom-0 bg-rose-500/20 pointer-events-none" style="width: {{lotPct .AskLot $.MaxSideLot}}%"></div>
+              <span class="relative z-10">{{formatInt .AskLot}}</span>
+            </div>
+            {{else}}—{{end}}
+          </td>
+          <td class="px-2 py-1 text-left {{if .AskWhale}}text-amber-300 font-bold bg-amber-500/10{{else}}text-white/55{{end}}">
+            {{if .HasAsk}}{{.AskQueue}}{{else}}—{{end}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="px-3 py-6 text-center text-white/45">No bid/offer depth in snapshot.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4. Card Footer Bar -->
+  {{$bidPct := bidRatioPct .Snapshot.TotalBidLot .Snapshot.TotalAskLot}}
+  <div class="px-3 py-2 bg-surface/60 border-t border-white/5 grid grid-cols-[auto_auto_1fr_auto_auto] items-center gap-2 text-xs font-mono tabular-nums">
+    <span class="text-white/55" title="Total Bid Freq">{{formatInt .Snapshot.TotalBidFreq}}</span>
+    <span class="text-accent font-semibold" title="Total Bid Lot">{{formatInt .Snapshot.TotalBidLot}}</span>
+    <div class="h-1.5 w-full bg-rose-500/45 overflow-hidden" title="Bid {{$bidPct}}% / Ask {{sub 100 $bidPct}}%">
+      <div class="h-full bg-accent transition-all" style="width: {{$bidPct}}%"></div>
+    </div>
+    <span class="text-rose-400 font-semibold" title="Total Ask Lot">{{formatInt .Snapshot.TotalAskLot}}</span>
+    <span class="text-white/55" title="Total Ask Freq">{{formatInt .Snapshot.TotalAskFreq}}</span>
+  </div>
+  {{else}}
+  <div class="p-6 text-center text-xs text-white/50 font-mono">
+    No snapshot loaded for <span class="text-white font-semibold">{{.Ticker}}</span>.
+  </div>
+  {{end}}
+</div>
+{{end}}

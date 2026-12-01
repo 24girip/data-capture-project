@@ -110,104 +110,9 @@ func NewCommandManager(rootCtx context.Context, cfg *config.Config, pool *pgxpoo
 }
 
 func (m *CommandManager) Start(req CommandRequest) error {
-	action := strings.TrimSpace(req.Action)
-	workers := m.cfg.Workers
-	if req.Workers > 0 {
-		workers = req.Workers
-	}
-	if workers < 1 {
-		workers = 1
-	}
-
-	var (
-		fromDate time.Time
-		toDate   time.Time
-		err      error
-	)
-	cmdLine := ""
-
-	switch action {
-	case "broksum-daily":
-		if req.Date != "" {
-			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
-				return fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", req.Date)
-			}
-		}
-		cmdLine = fmt.Sprintf("stockbit-capture broksum daily --workers %d", workers)
-		if req.Date != "" {
-			cmdLine += " --date " + req.Date
-		}
-		if req.Tickers != "" {
-			cmdLine += " --tickers " + strings.ToUpper(req.Tickers)
-		}
-		if req.RecheckZero {
-			cmdLine += " --recheck-zero"
-		}
-	case "broksum-backfill":
-		fromDate, err = time.Parse("2006-01-02", req.From)
-		if err != nil {
-			return fmt.Errorf("invalid --from date %q (expected YYYY-MM-DD)", req.From)
-		}
-		toDate, err = time.Parse("2006-01-02", req.To)
-		if err != nil {
-			return fmt.Errorf("invalid --to date %q (expected YYYY-MM-DD)", req.To)
-		}
-		if fromDate.After(toDate) {
-			return fmt.Errorf("from date %s cannot be after to date %s", req.From, req.To)
-		}
-		mode := strings.ToLower(strings.TrimSpace(req.Mode))
-		if mode == "" || mode == "auto" {
-			if strings.TrimSpace(req.Tickers) != "" {
-				mode = "ticker"
-			} else {
-				mode = "broker"
-			}
-		}
-		if mode != "broker" && mode != "ticker" {
-			return fmt.Errorf("invalid backfill mode %q (expected auto, broker, or ticker)", req.Mode)
-		}
-		req.Mode = mode
-		cmdLine = fmt.Sprintf("stockbit-capture broksum backfill --from %s --to %s --mode %s --workers %d", req.From, req.To, mode, workers)
-		if req.Tickers != "" {
-			cmdLine += " --tickers " + strings.ToUpper(req.Tickers)
-		}
-		if req.RecheckZero {
-			cmdLine += " --recheck-zero"
-		}
-	case "broksum-retry":
-		if req.Date != "" {
-			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
-				return fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", req.Date)
-			}
-		}
-		cmdLine = fmt.Sprintf("stockbit-capture broksum retry --workers %d", workers)
-		if req.Date != "" {
-			cmdLine += " --date " + req.Date
-		}
-	case "orderbook-capture":
-		if !req.AllTickers && strings.TrimSpace(req.Tickers) == "" {
-			return fmt.Errorf("specify tickers (e.g. BUMI,BBCA) or enable All Active Tickers")
-		}
-		cmdLine = "stockbit-capture orderbook capture"
-		if req.AllTickers {
-			cmdLine += " --all"
-		} else {
-			cmdLine += " --tickers " + strings.ToUpper(strings.TrimSpace(req.Tickers))
-		}
-		if req.IntervalSec > 0 {
-			cmdLine += fmt.Sprintf(" --interval %ds", req.IntervalSec)
-		}
-		if req.IgnoreMarketHours {
-			cmdLine += " --ignore-market-hours"
-		}
-		if req.Mock {
-			cmdLine += " --mock"
-		}
-	case "migrate":
-		cmdLine = "stockbit-capture migrate"
-		workers = 0
-	default:
-		return fmt.Errorf("unsupported command action %q", action)
+	cmdLine, normReq, fromDate, toDate, workers, err := buildCommandSpec(req, m.cfg.Workers)
+	if err != nil {
+		return err
 	}
 
 	m.mu.Lock()
@@ -221,7 +126,7 @@ func (m *CommandManager) Start(req CommandRequest) error {
 	ctx, cancel := context.WithCancel(m.rootCtx)
 	rec := &CommandRunRecord{
 		ID:          runID,
-		Action:      action,
+		Action:      normReq.Action,
 		CommandLine: cmdLine,
 		Status:      "RUNNING",
 		StartedAt:   time.Now(),
@@ -235,8 +140,135 @@ func (m *CommandManager) Start(req CommandRequest) error {
 	m.logs = []string{fmt.Sprintf("[%s] started: %s", rec.StartedAt.Format("15:04:05"), cmdLine)}
 	m.mu.Unlock()
 
-	go m.execute(ctx, runID, req, fromDate, toDate, workers)
+	go m.execute(ctx, runID, normReq, fromDate, toDate, workers)
 	return nil
+}
+
+func buildCommandSpec(req CommandRequest, defaultWorkers int) (string, CommandRequest, time.Time, time.Time, int, error) {
+	action := strings.TrimSpace(req.Action)
+	req.Action = action
+	workers := defaultWorkers
+	if req.Workers > 0 {
+		workers = req.Workers
+	} else if action == "done-detail-capture" && workers > 2 {
+		workers = 2
+	}
+	if workers < 1 {
+		workers = 1
+	}
+
+	req.Tickers = normalizeTickersCSV(req.Tickers)
+
+	var (
+		fromDate time.Time
+		toDate   time.Time
+		err      error
+		cmdLine  string
+	)
+
+	switch action {
+	case "capture":
+		if req.Date != "" {
+			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
+				return "", req, fromDate, toDate, 0, fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", req.Date)
+			}
+		}
+		cmdLine = fmt.Sprintf("stockbit-capture capture --workers %d", workers)
+		if req.Date != "" {
+			cmdLine += " --date " + req.Date
+		}
+		if req.Tickers != "" {
+			cmdLine += " --tickers " + req.Tickers
+		}
+		if req.RecheckZero {
+			cmdLine += " --recheck-zero"
+		}
+	case "broksum-daily":
+		if req.Date != "" {
+			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
+				return "", req, fromDate, toDate, 0, fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", req.Date)
+			}
+		}
+		cmdLine = fmt.Sprintf("stockbit-capture broksum daily --workers %d", workers)
+		if req.Date != "" {
+			cmdLine += " --date " + req.Date
+		}
+		if req.Tickers != "" {
+			cmdLine += " --tickers " + req.Tickers
+		}
+		if req.RecheckZero {
+			cmdLine += " --recheck-zero"
+		}
+	case "broksum-backfill":
+		fromDate, err = time.Parse("2006-01-02", req.From)
+		if err != nil {
+			return "", req, fromDate, toDate, 0, fmt.Errorf("invalid --from date %q (expected YYYY-MM-DD)", req.From)
+		}
+		toDate, err = time.Parse("2006-01-02", req.To)
+		if err != nil {
+			return "", req, fromDate, toDate, 0, fmt.Errorf("invalid --to date %q (expected YYYY-MM-DD)", req.To)
+		}
+		if fromDate.After(toDate) {
+			return "", req, fromDate, toDate, 0, fmt.Errorf("from date %s cannot be after to date %s", req.From, req.To)
+		}
+		mode := strings.ToLower(strings.TrimSpace(req.Mode))
+		if mode == "" || mode == "auto" {
+			if req.Tickers != "" {
+				mode = "ticker"
+			} else {
+				mode = "broker"
+			}
+		}
+		if mode != "broker" && mode != "ticker" {
+			return "", req, fromDate, toDate, 0, fmt.Errorf("invalid backfill mode %q (expected auto, broker, or ticker)", req.Mode)
+		}
+		req.Mode = mode
+		cmdLine = fmt.Sprintf("stockbit-capture broksum backfill --from %s --to %s --mode %s --workers %d", req.From, req.To, mode, workers)
+		if req.Tickers != "" {
+			cmdLine += " --tickers " + req.Tickers
+		}
+		if req.RecheckZero {
+			cmdLine += " --recheck-zero"
+		}
+	case "broksum-retry":
+		if req.Date != "" {
+			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
+				return "", req, fromDate, toDate, 0, fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", req.Date)
+			}
+		}
+		cmdLine = fmt.Sprintf("stockbit-capture broksum retry --workers %d", workers)
+		if req.Date != "" {
+			cmdLine += " --date " + req.Date
+		}
+	case "orderbook-capture":
+		req.AllTickers = req.AllTickers && req.Tickers == ""
+		if !req.AllTickers && req.Tickers == "" {
+			return "", req, fromDate, toDate, 0, fmt.Errorf("specify tickers (e.g. BUMI,BBCA) or select All Active Tickers")
+		}
+		cmdLine = "stockbit-capture orderbook capture"
+		if req.AllTickers {
+			cmdLine += " --all"
+		} else {
+			cmdLine += " --tickers " + req.Tickers
+		}
+		cmdLine += fmt.Sprintf(" --workers %d", workers)
+		if req.IntervalSec > 0 {
+			cmdLine += fmt.Sprintf(" --interval %ds", req.IntervalSec)
+		}
+		if req.IgnoreMarketHours {
+			cmdLine += " --ignore-market-hours"
+		}
+		if req.Mock {
+			cmdLine += " --mock"
+		}
+	case "migrate":
+		cmdLine = "stockbit-capture migrate"
+		workers = 0
+	default:
+		return "", req, fromDate, toDate, 0, fmt.Errorf("unsupported command action %q", action)
+	}
+
+	return cmdLine, req, fromDate, toDate, workers, nil
 }
 
 func (m *CommandManager) Cancel() error {
@@ -295,28 +327,44 @@ func (m *CommandManager) execute(ctx context.Context, runID int64, req CommandRe
 		if runErr == nil {
 			summary = "migrations applied successfully"
 		}
+	case "capture":
+		cfgCopy.TradeBookTopN = 0
+		dailySummary, dailyErr := m.runFastDaily(ctx, runID, &cfgCopy, req)
+		if dailyErr != nil || ctx.Err() != nil {
+			summary, runErr = dailySummary, dailyErr
+			break
+		}
+		obReq := req
+		obReq.AllTickers = strings.TrimSpace(req.Tickers) == ""
+		obReq.IgnoreMarketHours = true
+		obSummary, obErr := m.runOrderBook(ctx, runID, &cfgCopy, obReq)
+		summary = dailySummary + " · orderbook(" + obSummary + ")"
+		runErr = obErr
 	case "broksum-daily":
-		summary, runErr = m.runBroksum(ctx, runID, &cfgCopy, func(p *planner.Planner) ([]domain.CaptureJob, error) {
-			return p.PlanBroksumDailyWithOptions(ctx, req.Date, planner.BroksumPlanOptions{
-				RecheckZero: req.RecheckZero,
-				Tickers:     planner.ParseTickersCSV(req.Tickers),
-			})
-		})
+		summary, runErr = m.runFastDaily(ctx, runID, &cfgCopy, req)
 	case "broksum-backfill":
 		if req.Mode == "broker" {
 			summary, runErr = m.runBrokerBackfill(ctx, runID, &cfgCopy, fromDate, toDate, req)
 		} else {
-			summary, runErr = m.runBroksum(ctx, runID, &cfgCopy, func(p *planner.Planner) ([]domain.CaptureJob, error) {
-				return p.PlanBroksumBackfillWithOptions(ctx, fromDate, toDate, planner.BroksumPlanOptions{
-					RecheckZero: req.RecheckZero,
-					Tickers:     planner.ParseTickersCSV(req.Tickers),
-				})
-			})
+			summary, runErr = m.runBroksumAndTradeBook(ctx, runID, &cfgCopy,
+				func(p *planner.Planner) ([]domain.CaptureJob, error) {
+					return p.PlanBroksumBackfillWithOptions(ctx, fromDate, toDate, planner.BroksumPlanOptions{
+						RecheckZero: req.RecheckZero,
+						Tickers:     planner.ParseTickersCSV(req.Tickers),
+					})
+				},
+				nil,
+			)
 		}
 	case "broksum-retry":
-		summary, runErr = m.runBroksum(ctx, runID, &cfgCopy, func(p *planner.Planner) ([]domain.CaptureJob, error) {
-			return p.PlanBroksumRetry(ctx, req.Date)
-		})
+		summary, runErr = m.runBroksumAndTradeBook(ctx, runID, &cfgCopy,
+			func(p *planner.Planner) ([]domain.CaptureJob, error) {
+				return p.PlanBroksumRetry(ctx, req.Date)
+			},
+			func(p *planner.Planner) ([]domain.CaptureJob, error) {
+				return p.PlanTradeBookRetry(ctx, req.Date)
+			},
+		)
 	case "orderbook-capture":
 		summary, runErr = m.runOrderBook(ctx, runID, &cfgCopy, req)
 	}
@@ -324,47 +372,279 @@ func (m *CommandManager) execute(ctx context.Context, runID int64, req CommandRe
 	m.finishRun(runID, summary, runErr, ctx.Err() != nil)
 }
 
-func (m *CommandManager) runBroksum(
+func (m *CommandManager) runFastDaily(ctx context.Context, runID int64, cfg *config.Config, req CommandRequest) (string, error) {
+	tickerRepo := storage.NewTickerRepo(m.pool)
+	logRepo := storage.NewLogRepo(m.pool)
+	broksumRepo := storage.NewBroksumRepo(m.pool)
+	tradeBookRepo := storage.NewTradeBookRepo(m.pool)
+
+	client := stockbit.NewClient(cfg, nil)
+	targetDate, err := worker.ResolveDailyTradeDate(ctx, req.Date, client, m.tokens)
+	if err != nil {
+		return "", err
+	}
+	targetDateStr := targetDate.Format("2006-01-02")
+	if strings.TrimSpace(req.Date) == "" {
+		m.appendLog(fmt.Sprintf("[%s] resolved latest published IDX trade date: %s", time.Now().Format("15:04:05"), targetDateStr))
+	}
+
+	p := planner.New(tickerRepo, logRepo, cfg.MarketHolidays)
+	tickerSubset := planner.ParseTickersCSV(req.Tickers)
+	pacer := worker.NewPacer(cfg.RateLimitRPS, cfg.JitterMinMS, cfg.JitterMaxMS)
+	pacer.SetSoftCooldown(time.Duration(cfg.SoftThrottleCooldownSec) * time.Second)
+
+	var (
+		parts       []string
+		firstErr    error
+		phase1Done  int64
+		p1Succeeded int64
+		p1Zero      int64
+		p1Failed    int64
+		p1Rows      int64
+	)
+
+	if len(tickerSubset) >= 1 && len(tickerSubset) <= 2 {
+		jobs, err := p.PlanBroksumDailyWithOptions(ctx, targetDateStr, planner.BroksumPlanOptions{
+			RecheckZero: req.RecheckZero,
+			Tickers:     tickerSubset,
+		})
+		if err != nil {
+			return "", err
+		}
+		if len(jobs) == 0 {
+			m.appendLog(fmt.Sprintf("[%s] broksum: no pending/failed ticker jobs for %s", time.Now().Format("15:04:05"), targetDateStr))
+		} else {
+			m.setTotalJobs(runID, int64(len(jobs)))
+			m.appendLog(fmt.Sprintf("[%s] phase 1 broksum (ticker mode): %d jobs for %s (workers=%d)",
+				time.Now().Format("15:04:05"), len(jobs), targetDateStr, cfg.Workers))
+			wp := worker.NewBroksumPool(client, m.tokens, broksumRepo, logRepo, pacer, cfg)
+			wp.SetNotFoundHandler(func(nfCtx context.Context, ticker string) {
+				if err := tickerRepo.SetActive(nfCtx, ticker, false); err == nil {
+					m.appendLog(fmt.Sprintf("[%s] deactivated 404 ticker %s in master_tickers", time.Now().Format("15:04:05"), ticker))
+				}
+			})
+			wp.SetEventHandler(func(ev worker.WorkerEvent) {
+				m.handleWorkerEvent(runID, ev)
+			})
+			stats, runErr := wp.Run(ctx, jobs)
+			phase1Done = int64(stats.TotalJobs)
+			p1Succeeded, p1Zero, p1Failed, p1Rows = stats.SucceededJobs, stats.ZeroTradeJobs, stats.FailedJobs, stats.RowsWritten
+			parts = append(parts, fmt.Sprintf("broksum(mode=ticker ok=%d zero=%d fail=%d rows=%d)",
+				stats.SucceededJobs, stats.ZeroTradeJobs, stats.FailedJobs, stats.RowsWritten))
+			if stats.AbortedDueToAuth || ctx.Err() != nil {
+				return strings.Join(parts, " · "), runErr
+			}
+			firstErr = runErr
+		}
+	} else {
+		days, err := p.PlanBrokerBackfillDays(ctx, targetDate, targetDate, planner.BroksumPlanOptions{
+			RecheckZero: req.RecheckZero,
+			Tickers:     tickerSubset,
+		})
+		if err != nil {
+			return "", err
+		}
+		if len(days) == 0 {
+			m.appendLog(fmt.Sprintf("[%s] broksum: already complete for %s", time.Now().Format("15:04:05"), targetDateStr))
+		} else {
+			knownTickers, err := tickerRepo.ListAllCodes(ctx)
+			if err != nil {
+				return "", err
+			}
+			m.appendLog(fmt.Sprintf("[%s] phase 1 broksum (broker mode): target=%s (workers=%d, rps=%.1f)",
+				time.Now().Format("15:04:05"), targetDateStr, cfg.Workers, cfg.RateLimitRPS))
+			bp := worker.NewBrokerBackfillPool(client, m.tokens, struct {
+				*storage.BroksumRepo
+				*storage.LogRepo
+			}{broksumRepo, logRepo}, pacer, cfg)
+			bp.SetEventHandler(func(ev worker.WorkerEvent) {
+				if ev.TotalCount > 0 {
+					m.setTotalJobs(runID, ev.TotalCount)
+				}
+				m.handleWorkerEvent(runID, ev)
+			})
+			stats, runErr := bp.Run(ctx, days, knownTickers, tickerSubset)
+			phase1Done = int64(stats.TotalBrokerCalls)
+			p1Succeeded, p1Zero, p1Failed, p1Rows = stats.SucceededBrokers, stats.ZeroBrokers, stats.FailedBrokers, stats.RowsWritten
+			parts = append(parts, fmt.Sprintf("broksum(mode=broker ok=%d zero=%d fail=%d rows=%d)",
+				stats.SucceededBrokers, stats.ZeroBrokers, stats.FailedBrokers, stats.RowsWritten))
+			if stats.AbortedDueToAuth || ctx.Err() != nil {
+				return strings.Join(parts, " · "), runErr
+			}
+			firstErr = runErr
+		}
+	}
+
+	var tbTargets []string
+	if len(tickerSubset) > 0 {
+		tbTargets = tickerSubset
+	} else {
+		ranked, err := broksumRepo.ListTickersByTurnover(ctx, targetDateStr, cfg.TradeBookTopN)
+		if err != nil {
+			return strings.Join(parts, " · "), err
+		}
+		if len(ranked) == 0 {
+			m.appendLog(fmt.Sprintf("[%s] trade-book: no traded tickers for %s; skipped phase 2", time.Now().Format("15:04:05"), targetDateStr))
+			parts = append(parts, "tradebook(skipped=0-traded)")
+			return strings.Join(parts, " · "), firstErr
+		}
+		tbTargets = ranked
+	}
+
+	tbJobs, err := p.PlanTradeBookDailyWithOptions(ctx, targetDateStr, planner.BroksumPlanOptions{
+		RecheckZero: req.RecheckZero,
+		Tickers:     tbTargets,
+	})
+	if err != nil {
+		return strings.Join(parts, " · "), err
+	}
+	planner.SortJobsByTickerOrder(tbJobs, tbTargets)
+	if len(tbJobs) == 0 {
+		m.appendLog(fmt.Sprintf("[%s] trade-book: no pending/failed jobs for %s (top_n=%d)",
+			time.Now().Format("15:04:05"), targetDateStr, cfg.TradeBookTopN))
+		parts = append(parts, "tradebook(complete)")
+	} else {
+		tbCfg := *cfg
+		if (req.Workers <= 0 || req.Workers == m.cfg.Workers) && tbCfg.Workers < 8 {
+			tbCfg.Workers = 8
+		}
+		tbPacer := worker.NewPacer(cfg.TradeBookRPS, cfg.JitterMinMS, cfg.JitterMaxMS)
+		tbPacer.SetSoftCooldown(time.Duration(cfg.SoftThrottleCooldownSec) * time.Second)
+
+		m.setTotalJobs(runID, phase1Done+int64(len(tbJobs)))
+		m.appendLog(fmt.Sprintf("[%s] phase 2 trade-book: %d jobs for %s (top_n=%d, workers=%d, rps=%.1f)",
+			time.Now().Format("15:04:05"), len(tbJobs), targetDateStr, cfg.TradeBookTopN, tbCfg.Workers, cfg.TradeBookRPS))
+
+		tp := worker.NewTradeBookPool(client, m.tokens, tradeBookRepo, logRepo, tbPacer, &tbCfg)
+		tp.SetNotFoundHandler(func(nfCtx context.Context, ticker string) {
+			if err := tickerRepo.SetActive(nfCtx, ticker, false); err == nil {
+				m.appendLog(fmt.Sprintf("[%s] deactivated 404 ticker %s in master_tickers", time.Now().Format("15:04:05"), ticker))
+			}
+		})
+		tp.SetEventHandler(func(ev worker.WorkerEvent) {
+			ev.DoneCount += phase1Done
+			ev.TotalCount += phase1Done
+			m.handleWorkerEvent(runID, ev)
+		})
+
+		tbStats, tbErr := tp.Run(ctx, tbJobs)
+		m.mu.Lock()
+		if m.active != nil && m.active.ID == runID {
+			m.active.TotalJobs = phase1Done + int64(tbStats.TotalJobs)
+			m.active.Succeeded = p1Succeeded + tbStats.SucceededJobs
+			m.active.ZeroTrade = p1Zero + tbStats.ZeroTradeJobs
+			m.active.Failed = p1Failed + tbStats.FailedJobs
+			m.active.RowsWritten = p1Rows + tbStats.RowsWritten
+		}
+		m.mu.Unlock()
+		parts = append(parts, fmt.Sprintf("tradebook(top=%d ok=%d zero=%d fail=%d levels=%d)",
+			cfg.TradeBookTopN, tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+		if firstErr == nil {
+			firstErr = tbErr
+		}
+	}
+
+	if len(parts) == 0 {
+		return "no pending/failed jobs to execute", firstErr
+	}
+	return strings.Join(parts, " · "), firstErr
+}
+
+func (m *CommandManager) runBroksumAndTradeBook(
 	ctx context.Context,
 	runID int64,
 	cfg *config.Config,
 	planFn func(*planner.Planner) ([]domain.CaptureJob, error),
+	tbPlanFn func(*planner.Planner) ([]domain.CaptureJob, error),
 ) (string, error) {
 	tickerRepo := storage.NewTickerRepo(m.pool)
 	logRepo := storage.NewLogRepo(m.pool)
 	broksumRepo := storage.NewBroksumRepo(m.pool)
+	tradeBookRepo := storage.NewTradeBookRepo(m.pool)
 
 	p := planner.New(tickerRepo, logRepo, cfg.MarketHolidays)
 	jobs, err := planFn(p)
 	if err != nil {
 		return "", err
 	}
-	m.setTotalJobs(runID, int64(len(jobs)))
-	if len(jobs) == 0 {
-		m.appendLog(fmt.Sprintf("[%s] no pending/failed broksum jobs matched", time.Now().Format("15:04:05")))
-		return "no pending/failed jobs to execute", nil
-	}
-	m.appendLog(fmt.Sprintf("[%s] planned %d broksum jobs (workers=%d, cooldown=%ds)",
-		time.Now().Format("15:04:05"), len(jobs), cfg.Workers, cfg.SoftThrottleCooldownSec))
 
 	client := stockbit.NewClient(cfg, nil)
 	pacer := worker.NewPacer(cfg.RateLimitRPS, cfg.JitterMinMS, cfg.JitterMaxMS)
 	pacer.SetSoftCooldown(time.Duration(cfg.SoftThrottleCooldownSec) * time.Second)
-	wp := worker.NewBroksumPool(client, m.tokens, broksumRepo, logRepo, pacer, cfg)
-	wp.SetNotFoundHandler(func(nfCtx context.Context, ticker string) {
-		if err := tickerRepo.SetActive(nfCtx, ticker, false); err == nil {
-			m.appendLog(fmt.Sprintf("[%s] deactivated 404 ticker %s in master_tickers", time.Now().Format("15:04:05"), ticker))
-		}
-	})
-	wp.SetEventHandler(func(ev worker.WorkerEvent) {
-		m.handleWorkerEvent(runID, ev)
-	})
 
-	stats, runErr := wp.Run(ctx, jobs)
-	m.applyBroksumStats(runID, stats)
-	summary := fmt.Sprintf("total=%d succeeded=%d zero=%d failed=%d rows=%d auth_aborted=%v",
-		stats.TotalJobs, stats.SucceededJobs, stats.ZeroTradeJobs, stats.FailedJobs, stats.RowsWritten, stats.AbortedDueToAuth)
-	return summary, runErr
+	var (
+		parts    []string
+		firstErr error
+	)
+
+	if len(jobs) == 0 {
+		m.appendLog(fmt.Sprintf("[%s] no pending/failed broksum jobs matched", time.Now().Format("15:04:05")))
+	} else {
+		m.setTotalJobs(runID, int64(len(jobs)))
+		m.appendLog(fmt.Sprintf("[%s] planned %d broksum jobs (workers=%d, cooldown=%ds)",
+			time.Now().Format("15:04:05"), len(jobs), cfg.Workers, cfg.SoftThrottleCooldownSec))
+
+		wp := worker.NewBroksumPool(client, m.tokens, broksumRepo, logRepo, pacer, cfg)
+		wp.SetNotFoundHandler(func(nfCtx context.Context, ticker string) {
+			if err := tickerRepo.SetActive(nfCtx, ticker, false); err == nil {
+				m.appendLog(fmt.Sprintf("[%s] deactivated 404 ticker %s in master_tickers", time.Now().Format("15:04:05"), ticker))
+			}
+		})
+		wp.SetEventHandler(func(ev worker.WorkerEvent) {
+			m.handleWorkerEvent(runID, ev)
+		})
+
+		stats, runErr := wp.Run(ctx, jobs)
+		m.applyBroksumStats(runID, stats)
+		parts = append(parts, fmt.Sprintf("broksum(ok=%d zero=%d fail=%d rows=%d)",
+			stats.SucceededJobs, stats.ZeroTradeJobs, stats.FailedJobs, stats.RowsWritten))
+		if stats.AbortedDueToAuth || ctx.Err() != nil {
+			return strings.Join(parts, " · "), runErr
+		}
+		firstErr = runErr
+	}
+
+	if tbPlanFn != nil {
+		tbJobs, err := tbPlanFn(p)
+		if err != nil {
+			return strings.Join(parts, " · "), err
+		}
+		if len(tbJobs) == 0 {
+			m.appendLog(fmt.Sprintf("[%s] no pending/failed trade-book jobs matched", time.Now().Format("15:04:05")))
+		} else {
+			m.mu.Lock()
+			if m.active != nil && m.active.ID == runID {
+				m.active.TotalJobs = int64(len(jobs) + len(tbJobs))
+			}
+			m.mu.Unlock()
+			m.appendLog(fmt.Sprintf("[%s] planned %d trade-book jobs (workers=%d, cooldown=%ds)",
+				time.Now().Format("15:04:05"), len(tbJobs), cfg.Workers, cfg.SoftThrottleCooldownSec))
+
+			tp := worker.NewTradeBookPool(client, m.tokens, tradeBookRepo, logRepo, pacer, cfg)
+			tp.SetNotFoundHandler(func(nfCtx context.Context, ticker string) {
+				if err := tickerRepo.SetActive(nfCtx, ticker, false); err == nil {
+					m.appendLog(fmt.Sprintf("[%s] deactivated 404 ticker %s in master_tickers", time.Now().Format("15:04:05"), ticker))
+				}
+			})
+			tp.SetEventHandler(func(ev worker.WorkerEvent) {
+				ev.DoneCount += int64(len(jobs))
+				ev.TotalCount += int64(len(jobs))
+				m.handleWorkerEvent(runID, ev)
+			})
+
+			tbStats, tbErr := tp.Run(ctx, tbJobs)
+			parts = append(parts, fmt.Sprintf("tradebook(ok=%d zero=%d fail=%d levels=%d)",
+				tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+			if firstErr == nil {
+				firstErr = tbErr
+			}
+		}
+	}
+
+	if len(parts) == 0 {
+		return "no pending/failed jobs to execute", firstErr
+	}
+	return strings.Join(parts, " · "), firstErr
 }
 
 func (m *CommandManager) runBrokerBackfill(ctx context.Context, runID int64, cfg *config.Config, fromDate, toDate time.Time, req CommandRequest) (string, error) {
@@ -511,7 +791,11 @@ func (m *CommandManager) handleWorkerEvent(runID int64, ev worker.WorkerEvent) {
 		switch ev.Kind {
 		case "fetch":
 			ws.State = "FETCHING"
-			ws.LastMessage = fmt.Sprintf("attempt %d", ev.Attempt)
+			if ev.Message != "" {
+				ws.LastMessage = ev.Message
+			} else {
+				ws.LastMessage = fmt.Sprintf("attempt %d", ev.Attempt)
+			}
 		case "done":
 			ws.State = "DONE"
 			ws.Done++
@@ -603,6 +887,10 @@ func (m *CommandManager) finishRun(runID int64, summary string, runErr error, ca
 		m.history = m.history[:8]
 	}
 	m.cancel = nil
+}
+
+func normalizeTickersCSV(raw string) string {
+	return strings.Join(planner.ParseTickersCSV(raw), ",")
 }
 
 func formatRunDuration(start time.Time, end *time.Time) string {

@@ -16,6 +16,7 @@ import (
 
 	"stockbit-capture/internal/config"
 	"stockbit-capture/internal/domain"
+	"stockbit-capture/internal/worker"
 )
 
 //go:embed templates/*.html templates/partials/*.html
@@ -42,20 +43,54 @@ type OrderBookStore interface {
 	ListSnapshots(ctx context.Context, ticker string, limit int) ([]domain.OrderBookSnapshot, error)
 	ListLatestPerTicker(ctx context.Context, limit int) ([]domain.OrderBookSnapshot, error)
 	GetSnapshotWithLevels(ctx context.Context, ticker string, snapshotID int64) (*domain.OrderBookSnapshot, error)
+	GetSnapshotAtOrBefore(ctx context.Context, ticker string, targetTime time.Time) (*domain.OrderBookSnapshot, error)
+}
+
+type LiveOrderBookProvider interface {
+	Register(ticker string) bool
+	Unregister(ticker string)
+	GetCached(ticker string) (worker.LiveBookEntry, bool)
+	IsMarketOpen() bool
+	PinSnapshot(ctx context.Context, ticker string) (int64, error)
 }
 
 type TickerStore interface {
 	List(ctx context.Context, filter domain.TickerFilter) ([]domain.Ticker, int64, error)
 }
 
+type DoneDetailStore interface {
+	QueryDoneDetails(ctx context.Context, filter domain.DoneDetailFilter) ([]domain.DoneDetail, int64, error)
+	GetSummary(ctx context.Context, filter domain.DoneDetailFilter) (domain.DoneDetailSummary, error)
+	GetAvailableDates(ctx context.Context, ticker string, limit int) ([]string, error)
+	CountByTickerAndDate(ctx context.Context, ticker, tradeDate string) (int64, error)
+	GetTapeCaptureState(ctx context.Context, ticker, tradeDate string) (domain.TapeCaptureState, error)
+}
+
+type TradeBookStore interface {
+	GetSummary(ctx context.Context, ticker, tradeDate string) (domain.TradeBookSummary, error)
+	GetAvailableDates(ctx context.Context, ticker string, limit int) ([]string, error)
+	CountByTickerAndDate(ctx context.Context, ticker, tradeDate string) (int64, error)
+}
+
+type TradeBookLazyLoader interface {
+	EnsureLoaded(ctx context.Context, ticker, tradeDate string) (bool, error)
+}
+
 type Dependencies struct {
-	Dashboard DashboardStore
-	Logs      LogStore
-	Broksum   BroksumStore
-	OrderBook OrderBookStore
-	Tickers   TickerStore
-	Tokens    config.TokenProvider
-	Commands  CommandExecutor
+	Dashboard       DashboardStore
+	Logs            LogStore
+	Broksum         BroksumStore
+	OrderBook       OrderBookStore
+	Tickers         TickerStore
+	DoneDetail       DoneDetailStore
+	TradeBook        TradeBookStore
+	TradeBookLoader  TradeBookLazyLoader
+	LiveOrderBook    LiveOrderBookProvider
+	OrderBookPollSec int
+	Tokens           config.TokenProvider
+	Commands        CommandExecutor
+	Tape            TapeLoader
+	MarketHolidays  map[string]struct{}
 }
 
 type Server struct {
@@ -103,8 +138,15 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /partials/logs", s.handleLogsPartial)
 	s.mux.HandleFunc("GET /broksum", s.handleBroksum)
 	s.mux.HandleFunc("GET /partials/broksum", s.handleBroksumPartial)
+	s.mux.HandleFunc("GET /done-details", s.handleDoneDetail)
+	s.mux.HandleFunc("GET /partials/done-details", s.handleDoneDetailPartial)
+	s.mux.HandleFunc("GET /partials/done-details/tape", s.handleDoneDetailTapePartial)
+	s.mux.HandleFunc("POST /done-details/tape/load", s.handleDoneDetailTapeLoad)
 	s.mux.HandleFunc("GET /orderbook", s.handleOrderBook)
 	s.mux.HandleFunc("GET /partials/orderbook", s.handleOrderBookPartial)
+	s.mux.HandleFunc("GET /partials/orderbook/card", s.handleOrderBookCard)
+	s.mux.HandleFunc("DELETE /partials/orderbook/card", s.handleOrderBookCardDelete)
+	s.mux.HandleFunc("POST /partials/orderbook/pin", s.handleOrderBookPin)
 	s.mux.HandleFunc("GET /tickers", s.handleTickers)
 	s.mux.HandleFunc("GET /partials/tickers", s.handleTickersPartial)
 	s.mux.HandleFunc("GET /token", s.handleTokenGet)
@@ -121,8 +163,56 @@ func (s *Server) parseTemplates() error {
 		"formatSignedCompactIDR": func(d decimal.Decimal) string {
 			return formatCompactIDR(d, true)
 		},
+		"formatCompactDec": func(d decimal.Decimal) string {
+			return formatCompactMagnitude(d)
+		},
+		"formatCompactInt": func(n int64) string {
+			return formatCompactMagnitude(decimal.NewFromInt(n))
+		},
+		"priceCompareClass": priceCompareClass,
+		"priceDelta": func(last, prev decimal.Decimal) decimal.Decimal {
+			return last.Sub(prev)
+		},
+		"formatSignedPrice": formatSignedPrice,
+		"formatTimeShort": func(t time.Time) string {
+			if t.IsZero() {
+				return "—"
+			}
+			return t.In(s.wibLoc).Format("15:04:05 WIB")
+		},
+		"formatDateTimeLocal": func(t time.Time) string {
+			if t.IsZero() {
+				return ""
+			}
+			return t.In(s.wibLoc).Format("2006-01-02T15:04")
+		},
+		"decIsZero": func(d decimal.Decimal) bool { return d.IsZero() },
 		"formatPrice": func(d decimal.Decimal) string {
 			return formatDecimalSmart(d, 4)
+		},
+		"formatLot": func(d decimal.Decimal) string {
+			return formatDecimalSmart(d, 2)
+		},
+		"decRatioPct": func(buy, sell decimal.Decimal) int {
+			tot := buy.Add(sell)
+			if !tot.IsPositive() {
+				return 50
+			}
+			pct := buy.Mul(decimal.NewFromInt(100)).Div(tot).Round(0).IntPart()
+			return int(pct)
+		},
+		"decLotPct": func(lot, maxLot decimal.Decimal) int {
+			if !maxLot.IsPositive() || !lot.IsPositive() {
+				return 0
+			}
+			p := int(lot.Mul(decimal.NewFromInt(100)).Div(maxLot).Round(0).IntPart())
+			if p < 3 {
+				return 3
+			}
+			if p > 100 {
+				return 100
+			}
+			return p
 		},
 		"formatPct": func(f float64) string {
 			return fmt.Sprintf("%+.2f%%", f)
@@ -223,8 +313,9 @@ func (s *Server) parseTemplates() error {
 		},
 		"commands":  {"templates/layout.html", "templates/commands.html", "templates/partials/command_runner.html"},
 		"logs":      {"templates/layout.html", "templates/logs.html", "templates/partials/logs_table.html"},
-		"broksum":   {"templates/layout.html", "templates/broksum.html", "templates/partials/broksum_table.html"},
-		"orderbook": {"templates/layout.html", "templates/orderbook.html", "templates/partials/orderbook_ladder.html"},
+		"broksum":     {"templates/layout.html", "templates/broksum.html", "templates/partials/broksum_table.html"},
+		"done_detail": {"templates/layout.html", "templates/done_detail.html", "templates/partials/done_detail_view.html", "templates/partials/done_detail_tape.html"},
+		"orderbook":   {"templates/layout.html", "templates/orderbook.html", "templates/partials/orderbook_card.html"},
 		"tickers":   {"templates/layout.html", "templates/tickers.html", "templates/partials/tickers_table.html"},
 		"token":     {"templates/layout.html", "templates/token.html"},
 	}
@@ -236,18 +327,22 @@ func (s *Server) parseTemplates() error {
 		s.pages[name] = t
 	}
 
-	partialDefs := map[string]string{
-		"stats_partial":            "templates/partials/stats.html",
-		"trend_partial":            "templates/partials/trend.html",
-		"command_status_partial":   "templates/partials/command_runner.html",
-		"logs_table_partial":       "templates/partials/logs_table.html",
-		"broksum_table_partial":    "templates/partials/broksum_table.html",
-		"orderbook_ladder_partial": "templates/partials/orderbook_ladder.html",
-		"tickers_table_partial":    "templates/partials/tickers_table.html",
-		"token_status_partial":     "templates/token.html",
+	partialDefs := map[string][]string{
+		"stats_partial":            {"templates/partials/stats.html"},
+		"trend_partial":            {"templates/partials/trend.html"},
+		"command_status_partial":   {"templates/partials/command_runner.html"},
+		"logs_table_partial":       {"templates/partials/logs_table.html"},
+		"broksum_table_partial":    {"templates/partials/broksum_table.html"},
+		"done_detail_view_partial": {"templates/partials/done_detail_view.html", "templates/partials/done_detail_tape.html"},
+		"done_detail_tape_panel":   {"templates/partials/done_detail_tape.html"},
+		"done_detail_tape_live":    {"templates/partials/done_detail_tape.html"},
+		"orderbook_ladder_partial": {"templates/partials/orderbook_ladder.html"},
+		"orderbook_card_partial":   {"templates/partials/orderbook_card.html"},
+		"tickers_table_partial":    {"templates/partials/tickers_table.html"},
+		"token_status_partial":     {"templates/token.html"},
 	}
-	for name, file := range partialDefs {
-		t, err := template.New(name).Funcs(funcs).ParseFS(templateFS, file)
+	for name, files := range partialDefs {
+		t, err := template.New(name).Funcs(funcs).ParseFS(templateFS, files...)
 		if err != nil {
 			return fmt.Errorf("parse partial %s: %w", name, err)
 		}
@@ -348,27 +443,31 @@ func formatDecimalSmart(d decimal.Decimal, maxDecimals int32) string {
 	return intStr + fracStr
 }
 
-func formatCompactIDR(d decimal.Decimal, signed bool) string {
-	neg := d.IsNegative()
+func formatCompactMagnitude(d decimal.Decimal) string {
 	abs := d.Abs()
 	trillion := decimal.NewFromInt(1_000_000_000_000)
 	billion := decimal.NewFromInt(1_000_000_000)
 	million := decimal.NewFromInt(1_000_000)
 	thousand := decimal.NewFromInt(1_000)
 
-	var body string
 	switch {
 	case abs.GreaterThanOrEqual(trillion):
-		body = abs.Div(trillion).StringFixed(2) + "T"
+		return abs.Div(trillion).StringFixed(2) + "T"
 	case abs.GreaterThanOrEqual(billion):
-		body = abs.Div(billion).StringFixed(2) + "B"
+		return abs.Div(billion).StringFixed(2) + "B"
 	case abs.GreaterThanOrEqual(million):
-		body = abs.Div(million).StringFixed(2) + "M"
+		return abs.Div(million).StringFixed(2) + "M"
 	case abs.GreaterThanOrEqual(thousand):
-		body = abs.Div(thousand).StringFixed(1) + "K"
+		return abs.Div(thousand).StringFixed(1) + "K"
 	default:
-		body = formatIntWithCommas(abs.Round(0).IntPart())
+		return formatIntWithCommas(abs.Round(0).IntPart())
 	}
+}
+
+func formatCompactIDR(d decimal.Decimal, signed bool) string {
+	neg := d.IsNegative()
+	abs := d.Abs()
+	body := formatCompactMagnitude(d)
 
 	prefix := "Rp "
 	if neg {
@@ -377,4 +476,31 @@ func formatCompactIDR(d decimal.Decimal, signed bool) string {
 		prefix = "+Rp "
 	}
 	return prefix + body
+}
+
+func formatSignedPrice(d decimal.Decimal) string {
+	if d.IsZero() {
+		return "0"
+	}
+	if d.IsNegative() {
+		return formatDecimalSmart(d, 4)
+	}
+	return "+" + formatDecimalSmart(d, 4)
+}
+
+func priceCompareClass(price, prev decimal.Decimal) string {
+	if !price.IsPositive() {
+		return "text-white/45"
+	}
+	if !prev.IsPositive() {
+		return "text-white"
+	}
+	switch price.Compare(prev) {
+	case 1:
+		return "text-accent"
+	case -1:
+		return "text-rose-400"
+	default:
+		return "text-amber-300"
+	}
 }

@@ -111,16 +111,57 @@ func (c *Client) FetchBrokerActivity(ctx context.Context, token, brokerCode stri
 		return nil, fmt.Errorf("parse broker activity url: %w", err)
 	}
 
-	dateStr := tradeDate.Format("2006-01-02")
 	q := u.Query()
 	q.Set("page", "1")
 	q.Set("limit", "1000")
-	q.Set("from", dateStr)
-	q.Set("to", dateStr)
+	if tradeDate.IsZero() {
+		q.Set("period", "BROKER_SUMMARY_PERIOD_LATEST")
+	} else {
+		dateStr := tradeDate.Format("2006-01-02")
+		q.Set("from", dateStr)
+		q.Set("to", dateStr)
+	}
 	q.Set("transaction_type", c.txType)
 	q.Set("market_board", c.marketBoard)
 	q.Set("investor_type", c.investorType)
 	u.RawQuery = q.Encode()
 
 	return c.doGET(ctx, u.String(), token)
+}
+
+// FetchLatestBroksumDate resolves the latest published IDX broker-summary trade date
+// via the unthrottled broker activity endpoint using PERIOD_LATEST.
+func (c *Client) FetchLatestBroksumDate(ctx context.Context, token string) (time.Time, error) {
+	var lastErr error
+	for _, broker := range []string{"AK", "YP"} {
+		raw, err := c.FetchBrokerActivity(ctx, token, broker, time.Time{})
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		var env struct {
+			Data struct {
+				From string `json:"from"`
+			} `json:"data"`
+		}
+		if err := json.Unmarshal(raw, &env); err != nil {
+			lastErr = fmt.Errorf("parse latest broksum date (%s): %w", broker, err)
+			continue
+		}
+		fromStr := strings.TrimSpace(env.Data.From)
+		if fromStr == "" {
+			lastErr = fmt.Errorf("latest broksum date empty for broker %s", broker)
+			continue
+		}
+		parsed, err := time.Parse("2006-01-02", fromStr)
+		if err != nil {
+			lastErr = fmt.Errorf("parse latest broksum date %q (%s): %w", fromStr, broker, err)
+			continue
+		}
+		return parsed, nil
+	}
+	if lastErr != nil {
+		return time.Time{}, lastErr
+	}
+	return time.Time{}, fmt.Errorf("failed to resolve latest broksum date")
 }

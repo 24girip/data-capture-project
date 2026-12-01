@@ -35,12 +35,12 @@ func (r *TickerRepo) BulkUpsert(ctx context.Context, tickers []domain.Ticker) (i
 
 	batch := &pgx.Batch{}
 	const query = `
-		INSERT INTO master_tickers (ticker, company_name, is_active, listed_date, updated_at)
+		INSERT INTO dim_tickers (ticker, company_name, is_active, listed_date, updated_at)
 		VALUES ($1, $2, $3, $4, NOW())
 		ON CONFLICT (ticker) DO UPDATE SET
-			company_name = COALESCE(NULLIF(EXCLUDED.company_name, ''), master_tickers.company_name),
+			company_name = COALESCE(NULLIF(EXCLUDED.company_name, ''), dim_tickers.company_name),
 			is_active    = EXCLUDED.is_active,
-			listed_date  = COALESCE(EXCLUDED.listed_date, master_tickers.listed_date),
+			listed_date  = COALESCE(EXCLUDED.listed_date, dim_tickers.listed_date),
 			updated_at   = NOW()`
 
 	for _, t := range tickers {
@@ -73,7 +73,7 @@ func (r *TickerRepo) BulkUpsert(ctx context.Context, tickers []domain.Ticker) (i
 func (r *TickerRepo) ListActive(ctx context.Context) ([]domain.Ticker, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT ticker, COALESCE(company_name, ''), is_active, listed_date, updated_at
-		FROM master_tickers
+		FROM dim_tickers
 		WHERE is_active = TRUE
 		ORDER BY ticker ASC`)
 	if err != nil {
@@ -94,7 +94,7 @@ func (r *TickerRepo) ListActive(ctx context.Context) ([]domain.Ticker, error) {
 
 func (r *TickerRepo) CountActive(ctx context.Context) (int64, error) {
 	var count int64
-	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM master_tickers WHERE is_active = TRUE`).Scan(&count)
+	err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM dim_tickers WHERE is_active = TRUE`).Scan(&count)
 	return count, err
 }
 
@@ -104,7 +104,7 @@ func (r *TickerRepo) SetActive(ctx context.Context, ticker string, active bool) 
 		return nil
 	}
 	_, err := r.pool.Exec(ctx, `
-		UPDATE master_tickers
+		UPDATE dim_tickers
 		SET is_active = $2, updated_at = NOW()
 		WHERE ticker = $1`, code, active)
 	if err != nil {
@@ -114,7 +114,7 @@ func (r *TickerRepo) SetActive(ctx context.Context, ticker string, active bool) 
 }
 
 func (r *TickerRepo) ListAllCodes(ctx context.Context) (map[string]struct{}, error) {
-	rows, err := r.pool.Query(ctx, `SELECT ticker FROM master_tickers`)
+	rows, err := r.pool.Query(ctx, `SELECT ticker FROM dim_tickers`)
 	if err != nil {
 		return nil, fmt.Errorf("list all ticker codes: %w", err)
 	}
@@ -164,7 +164,7 @@ func (r *TickerRepo) List(ctx context.Context, f domain.TickerFilter) ([]domain.
 	}
 
 	var total int64
-	countSQL := "SELECT COUNT(*) FROM master_tickers " + where
+	countSQL := "SELECT COUNT(*) FROM dim_tickers " + where
 	if err := r.pool.QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count tickers: %w", err)
 	}
@@ -192,7 +192,7 @@ func (r *TickerRepo) List(ctx context.Context, f domain.TickerFilter) ([]domain.
 	listArgs := append(append([]any(nil), args...), limit, offset)
 	listSQL := fmt.Sprintf(`
 		SELECT ticker, COALESCE(company_name, ''), is_active, listed_date, updated_at
-		FROM master_tickers
+		FROM dim_tickers
 		%s
 		ORDER BY %s %s NULLS LAST, ticker ASC
 		LIMIT %s OFFSET %s`, where, sortCol, sortDir, limitPlaceholder, offsetPlaceholder)

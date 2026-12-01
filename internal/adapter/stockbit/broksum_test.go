@@ -66,3 +66,50 @@ func TestClientFetchBrokerListAndActivity(t *testing.T) {
 		t.Fatalf("unexpected activity query: %v", actQuery)
 	}
 }
+
+func TestClientFetchBrokerActivityLatestAndDateResolution(t *testing.T) {
+	var queries []url.Values
+	var paths []string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		paths = append(paths, r.URL.Path)
+		queries = append(queries, r.URL.Query())
+		switch r.URL.Path {
+		case "/findata-view/marketdetectors/activity/AK/detail":
+			_, _ = w.Write([]byte(`{"message":"ok","data":{"from":"","to":""}}`))
+		case "/findata-view/marketdetectors/activity/YP/detail":
+			_, _ = w.Write([]byte(`{"message":"ok","data":{"from":"2026-11-30","to":"2026-11-30"}}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	cfg := &config.Config{
+		BrokerActivityBaseURL: srv.URL + "/findata-view/marketdetectors/activity",
+		BroksumTxType:         "TRANSACTION_TYPE_NET",
+		BroksumMarketBoard:    "MARKET_BOARD_REGULER",
+		BroksumInvestorType:   "INVESTOR_TYPE_ALL",
+		HTTPTimeout:           5 * time.Second,
+	}
+	client := NewClient(cfg, nil)
+
+	gotDate, err := client.FetchLatestBroksumDate(context.Background(), "tok-123")
+	if err != nil {
+		t.Fatalf("FetchLatestBroksumDate error: %v", err)
+	}
+	if gotDate.Format("2006-01-02") != "2026-11-30" {
+		t.Fatalf("gotDate = %s, want 2026-11-30", gotDate.Format("2006-01-02"))
+	}
+	if len(paths) != 2 || paths[0] != "/findata-view/marketdetectors/activity/AK/detail" || paths[1] != "/findata-view/marketdetectors/activity/YP/detail" {
+		t.Fatalf("unexpected paths: %v", paths)
+	}
+	for i, q := range queries {
+		if q.Get("period") != "BROKER_SUMMARY_PERIOD_LATEST" {
+			t.Fatalf("query[%d] period = %q, want BROKER_SUMMARY_PERIOD_LATEST", i, q.Get("period"))
+		}
+		if q.Get("from") != "" || q.Get("to") != "" {
+			t.Fatalf("query[%d] unexpected from/to on zero date: %v", i, q)
+		}
+	}
+}

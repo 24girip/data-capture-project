@@ -1,0 +1,98 @@
+{
+    "message": "Successfully loaded tradebook data",
+    "data": {
+        "book": [
+            {
+                "price": "151",
+                "buy": {
+                    "lot": "686,670",
+                    "frequency": "1,021",
+                    "percentage": "100%",
+                    "value": "10.37B",
+                    "value_percentage": "100%",
+                    "value_raw": 10368717000
+                },
+                "sell": {
+                    "lot": "-",
+                    "frequency": "-",
+                    "percentage": "0%",
+                    "value": "-",
+                    "value_percentage": "0%",
+                    "value_raw": 0
+                },
+                "time": "",
+                "pre_open": {
+                    "lot": "-",
+                    "frequency": "-",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 0
+                },
+                "post_close": {
+                    "lot": "-",
+                    "frequency": "-",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 0
+                },
+                "total": {
+                    "lot": "686,670",
+                    "frequency": "1,021",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 0
+                }
+            },
+            {
+                "price": "150",
+                "buy": {
+                    "lot": "120,000",
+                    "frequency": "200",
+                    "percentage": "60%",
+                    "value": "1.80B",
+                    "value_percentage": "60%",
+                    "value_raw": 1800000000
+                },
+                "sell": {
+                    "lot": "80,000",
+                    "frequency": "150",
+                    "percentage": "40%",
+                    "value": "1.20B",
+                    "value_percentage": "40%",
+                    "value_raw": 1200000000
+                },
+                "time": "",
+                "pre_open": {
+                    "lot": "10,000",
+                    "frequency": "12",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 150000000
+                },
+                "post_close": {
+                    "lot": "5,000",
+                    "frequency": "8",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 75000000
+                },
+                "total": {
+                    "lot": "215,000",
+                    "frequency": "370",
+                    "percentage": "",
+                    "value": "",
+                    "value_percentage": "",
+                    "value_raw": 0
+                }
+            }
+        ],
+        "date": "2026-11-30",
+        "previous_price": 141,
+        "first_available_date": "2026-07-01"
+    }
+}

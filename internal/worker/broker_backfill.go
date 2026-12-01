@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -533,4 +534,38 @@ func (p *BrokerBackfillPool) processBroker(
 		})
 		return
 	}
+}
+
+// ResolveDailyTradeDate parses rawDate (YYYY-MM-DD) or, when empty, queries the
+// unthrottled broker activity PERIOD_LATEST endpoint to discover the latest published IDX date.
+func ResolveDailyTradeDate(
+	ctx context.Context,
+	rawDate string,
+	fetcher interface {
+		FetchLatestBroksumDate(ctx context.Context, token string) (time.Time, error)
+	},
+	tokens config.TokenProvider,
+) (time.Time, error) {
+	trimmed := strings.TrimSpace(rawDate)
+	if trimmed != "" {
+		parsed, err := time.Parse("2006-01-02", trimmed)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("invalid --date %q (expected YYYY-MM-DD): %w", rawDate, err)
+		}
+		return time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 0, 0, 0, 0, time.UTC), nil
+	}
+	tok, err := tokens.GetToken(ctx)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("get access token to resolve latest broksum date: %w", err)
+	}
+	dt, err := fetcher.FetchLatestBroksumDate(ctx, tok)
+	if err != nil && errors.Is(err, domain.ErrUnauthorized) {
+		if refreshed, refreshErr := tokens.TryRefresh(ctx); refreshErr == nil && refreshed != "" {
+			dt, err = fetcher.FetchLatestBroksumDate(ctx, refreshed)
+		}
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("resolve latest broksum date: %w", err)
+	}
+	return time.Date(dt.Year(), dt.Month(), dt.Day(), 0, 0, 0, 0, time.UTC), nil
 }

@@ -1,32 +1,49 @@
-{{define "broksum_table_partial"}}
-<!-- Collapsible Captured Dates & Active Header -->
-<div class="bg-card mb-4 min-w-0">
-  <details class="group">
-    <summary class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm cursor-pointer list-none select-none">
-      <div class="text-white/75 min-w-0">
-        Showing <strong class="text-white font-semibold">{{.Ticker}}</strong> on
-        <span class="font-mono font-semibold text-accent">{{if .TradeDate}}{{.TradeDate}}{{else}}—{{end}}</span>
-      </div>
-      <div class="flex items-center gap-2.5 text-xs text-white/50 font-mono">
-        <span>Sorted by <span class="text-white/80">{{.Filter.SortBy}}</span> ({{.Filter.SortDir}})</span>
-        {{if .Dates}}<span class="text-accent">{{len .Dates}} dates</span>{{end}}
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white/55 transition-transform duration-150 group-open:rotate-180 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
-      </div>
-    </summary>
-    {{if .Dates}}
-    <div class="px-4 pb-3 pt-2 border-t border-white/5 flex flex-wrap items-center gap-1.5">
-      <span class="text-[11px] text-white/50 mr-1">{{if .HasTickerDates}}Captured dates for {{.Ticker}}:{{else}}Available market dates:{{end}}</span>
-      {{range .Dates}}
-      <button type="button"
-              onclick="selectBroksumDate('{{.}}')"
-              class="px-2 py-0.5 font-mono text-[11px] transition-colors {{if eq . $.TradeDate}}bg-accent/25 text-accent font-semibold{{else}}bg-surface text-white/70 hover:bg-white/10 hover:text-white{{end}}">
-        {{.}}
-      </button>
-      {{end}}
-    </div>
-    {{end}}
-  </details>
+{{define "broksum_heading_block"}}
+<div id="broksum-heading" {{if .IsPartial}}hx-swap-oob="true"{{end}} class="flex flex-wrap items-start justify-between gap-3 min-w-0">
+  <div class="min-w-0">
+    <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white">{{.Ticker}}</h1>
+    <p class="mt-0.5 text-xs text-white/60 truncate">
+      {{if .CompanyName}}{{.CompanyName}}{{if .TradeDate}} · {{end}}{{end}}{{if .TradeDate}}<span class="font-mono text-accent">{{.TradeDate}}</span>{{end}}
+    </p>
+  </div>
+  <div class="flex items-center gap-2 shrink-0 text-xs">
+    <a href="/done-details?ticker={{.Ticker}}{{if .TradeDate}}&trade_date={{.TradeDate}}{{end}}"
+       class="px-3 py-1.5 bg-accent/15 text-accent hover:bg-accent/25 font-medium transition-colors">
+      Done Details{{if gt .DoneDetailCount 0}} ({{formatInt .DoneDetailCount}}){{end}} &rarr;
+    </a>
+  </div>
 </div>
+{{end}}
+
+{{define "broksum_filter_summary_block"}}
+<span id="broksum-filter-summary" {{if .IsPartial}}hx-swap-oob="true"{{end}} class="text-[11px] text-white/45 font-mono">
+  {{.Ticker}}{{if .TradeDate}} · {{.TradeDate}}{{end}} · {{.Filter.SortBy}} ({{.Filter.SortDir}}){{if .Dates}} · {{len .Dates}} dates{{end}}
+</span>
+{{end}}
+
+{{define "broksum_dates_block"}}
+<div id="broksum-dates-panel" {{if .IsPartial}}hx-swap-oob="true"{{end}}>
+  {{if .Dates}}
+  <div class="px-4 pb-3 pt-2 border-t border-white/5 flex flex-wrap items-center gap-1.5">
+    <span class="text-[11px] text-white/50 mr-1">{{if .HasTickerDates}}Captured dates for {{.Ticker}}:{{else}}Available market dates:{{end}}</span>
+    {{range .Dates}}
+    <button type="button"
+            onclick="selectBroksumDate('{{.}}')"
+            class="px-2 py-0.5 font-mono text-[11px] transition-colors {{if eq . $.TradeDate}}bg-accent/25 text-accent font-semibold{{else}}bg-surface text-white/70 hover:bg-white/10 hover:text-white{{end}}">
+      {{.}}
+    </button>
+    {{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{define "broksum_table_partial"}}
+{{if .IsPartial}}
+{{template "broksum_heading_block" .}}
+{{template "broksum_filter_summary_block" .}}
+{{template "broksum_dates_block" .}}
+{{end}}
 
 <!-- Summary Strip -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
@@ -64,18 +81,20 @@
       <table class="w-full min-w-[560px] table-fixed text-xs text-left tabular-nums">
         <thead class="bg-surface text-[11px] uppercase text-white/55">
           <tr>
-            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Broker {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
-            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Type {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
-            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Lot {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
-            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Value (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
-            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Avg {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
-            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Freq {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">BROKER {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">TYPE {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
+            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">LOT {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
+            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">VALUE (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">AVG {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
+            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">FREQ {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/5">
           {{range .Buys}}
           <tr class="hover:bg-white/[0.04] transition-colors" title="Gross Value: {{formatIDR .GrossValue}}">
-            <td class="px-2.5 py-1.5 font-semibold text-emerald-300 truncate">{{.BrokerCode}}</td>
+            <td class="px-2.5 py-1.5 font-semibold text-emerald-300 truncate">
+              <a href="/done-details?ticker={{$.Ticker}}&trade_date={{$.TradeDate}}&broker={{.BrokerCode}}&broker_side=BUY" class="hover:underline" title="View {{.BrokerCode}} buy ticks in Done Details">{{.BrokerCode}}</a>
+            </td>
             <td class="px-2.5 py-1.5 text-white/70 truncate">{{.BrokerType}}</td>
             <td class="px-2.5 py-1.5 text-right font-mono text-white/90 truncate">{{formatInt .Lot}}</td>
             <td class="px-2.5 py-1.5 text-right font-mono font-medium text-white truncate">{{formatIDR .Value}}</td>
@@ -101,18 +120,20 @@
       <table class="w-full min-w-[560px] table-fixed text-xs text-left tabular-nums">
         <thead class="bg-surface text-[11px] uppercase text-white/55">
           <tr>
-            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Broker {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
-            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">Type {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
-            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Lot {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
-            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Value (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
-            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Avg {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
-            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">Freq {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_code','{{sortNextDir $.Filter.SortBy "broker_code" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">BROKER {{sortArrow $.Filter.SortBy "broker_code" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2"><button type="button" onclick="applySort('broksum-filter','broker_type','{{sortNextDir $.Filter.SortBy "broker_type" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 whitespace-nowrap">TYPE {{sortArrow $.Filter.SortBy "broker_type" $.Filter.SortDir}}</button></th>
+            <th class="w-24 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','lot','{{sortNextDir $.Filter.SortBy "lot" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">LOT {{sortArrow $.Filter.SortBy "lot" $.Filter.SortDir}}</button></th>
+            <th class="w-36 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','value','{{sortNextDir $.Filter.SortBy "value" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">VALUE (IDR) {{sortArrow $.Filter.SortBy "value" $.Filter.SortDir}}</button></th>
+            <th class="w-20 px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','avg_price','{{sortNextDir $.Filter.SortBy "avg_price" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">AVG {{sortArrow $.Filter.SortBy "avg_price" $.Filter.SortDir}}</button></th>
+            <th class="w-[72px] px-2.5 py-2 text-right"><button type="button" onclick="applySort('broksum-filter','freq','{{sortNextDir $.Filter.SortBy "freq" $.Filter.SortDir}}')" class="hover:text-white inline-flex items-center gap-1 ml-auto whitespace-nowrap">FREQ {{sortArrow $.Filter.SortBy "freq" $.Filter.SortDir}}</button></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/5">
           {{range .Sells}}
           <tr class="hover:bg-white/[0.04] transition-colors" title="Gross Value: {{formatIDR .GrossValue}}">
-            <td class="px-2.5 py-1.5 font-semibold text-rose-300 truncate">{{.BrokerCode}}</td>
+            <td class="px-2.5 py-1.5 font-semibold text-rose-300 truncate">
+              <a href="/done-details?ticker={{$.Ticker}}&trade_date={{$.TradeDate}}&broker={{.BrokerCode}}&broker_side=SELL" class="hover:underline" title="View {{.BrokerCode}} sell ticks in Done Details">{{.BrokerCode}}</a>
+            </td>
             <td class="px-2.5 py-1.5 text-white/70 truncate">{{.BrokerType}}</td>
             <td class="px-2.5 py-1.5 text-right font-mono text-white/90 truncate">{{formatInt .Lot}}</td>
             <td class="px-2.5 py-1.5 text-right font-mono font-medium text-white truncate">{{formatIDR .Value}}</td>

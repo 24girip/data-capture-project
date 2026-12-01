@@ -29,6 +29,11 @@ type Client struct {
 	marketBoard           string
 	investorType          string
 	orderbookTemplate     string
+	tradeBookURL          string
+	doneDetailURL         string
+	doneDetailLimit       int
+	doneDetailSort        string
+	doneDetailOrderBy     string
 }
 
 func NewClient(cfg *config.Config, doer HTTPDoer) *Client {
@@ -60,6 +65,11 @@ func NewClient(cfg *config.Config, doer HTTPDoer) *Client {
 		marketBoard:           "MARKET_BOARD_REGULER",
 		investorType:          "INVESTOR_TYPE_ALL",
 		orderbookTemplate:     "https://exodus.stockbit.com/company-price-feed/v2/orderbook/companies/{TICKER}",
+		tradeBookURL:          "https://exodus.api.stockbit.com/order-trade/trade-book",
+		doneDetailURL:         "https://exodus.api.stockbit.com/order-trade/running-trade",
+		doneDetailLimit:       100,
+		doneDetailSort:        "DESC",
+		doneDetailOrderBy:     "RUNNING_TRADE_ORDER_BY_TIME",
 	}
 	if cfg != nil {
 		if cfg.BroksumBaseURL != "" {
@@ -83,6 +93,21 @@ func NewClient(cfg *config.Config, doer HTTPDoer) *Client {
 		}
 		if cfg.OrderBookURLTemplate != "" {
 			c.orderbookTemplate = cfg.OrderBookURLTemplate
+		}
+		if cfg.TradeBookURL != "" {
+			c.tradeBookURL = strings.TrimRight(cfg.TradeBookURL, "/")
+		}
+		if cfg.DoneDetailURL != "" {
+			c.doneDetailURL = strings.TrimRight(cfg.DoneDetailURL, "/")
+		}
+		if cfg.DoneDetailLimit > 0 {
+			c.doneDetailLimit = cfg.DoneDetailLimit
+		}
+		if cfg.DoneDetailSort != "" {
+			c.doneDetailSort = cfg.DoneDetailSort
+		}
+		if cfg.DoneDetailOrderBy != "" {
+			c.doneDetailOrderBy = cfg.DoneDetailOrderBy
 		}
 	}
 	return c
