@@ -29,6 +29,8 @@ type CommandRequest struct {
 	RecheckZero       bool
 	IgnoreMarketHours bool
 	Mock              bool
+	SkipTradeBook     bool
+	TradeBookWait     bool
 	IntervalSec       int
 	Workers           int
 }
@@ -183,6 +185,11 @@ func buildCommandSpec(req CommandRequest, defaultWorkers int) (string, CommandRe
 		if req.RecheckZero {
 			cmdLine += " --recheck-zero"
 		}
+		if req.SkipTradeBook {
+			cmdLine += " --skip-trade-book"
+		} else if req.TradeBookWait {
+			cmdLine += " --trade-book-wait"
+		}
 	case "broksum-daily":
 		if req.Date != "" {
 			if _, err = time.Parse("2006-01-02", req.Date); err != nil {
@@ -198,6 +205,11 @@ func buildCommandSpec(req CommandRequest, defaultWorkers int) (string, CommandRe
 		}
 		if req.RecheckZero {
 			cmdLine += " --recheck-zero"
+		}
+		if req.SkipTradeBook {
+			cmdLine += " --skip-trade-book"
+		} else if req.TradeBookWait {
+			cmdLine += " --trade-book-wait"
 		}
 	case "broksum-backfill":
 		fromDate, err = time.Parse("2006-01-02", req.From)
@@ -239,6 +251,9 @@ func buildCommandSpec(req CommandRequest, defaultWorkers int) (string, CommandRe
 		cmdLine = fmt.Sprintf("stockbit-capture broksum retry --workers %d", workers)
 		if req.Date != "" {
 			cmdLine += " --date " + req.Date
+		}
+		if req.TradeBookWait {
+			cmdLine += " --trade-book-wait"
 		}
 	case "orderbook-capture":
 		req.AllTickers = req.AllTickers && req.Tickers == ""
@@ -328,7 +343,6 @@ func (m *CommandManager) execute(ctx context.Context, runID int64, req CommandRe
 			summary = "migrations applied successfully"
 		}
 	case "capture":
-		cfgCopy.TradeBookTopN = 0
 		dailySummary, dailyErr := m.runFastDaily(ctx, runID, &cfgCopy, req)
 		if dailyErr != nil || ctx.Err() != nil {
 			summary, runErr = dailySummary, dailyErr
@@ -357,6 +371,9 @@ func (m *CommandManager) execute(ctx context.Context, runID int64, req CommandRe
 			)
 		}
 	case "broksum-retry":
+		if req.TradeBookWait {
+			cfgCopy.TradeBookWaitOnQuota = true
+		}
 		summary, runErr = m.runBroksumAndTradeBook(ctx, runID, &cfgCopy,
 			func(p *planner.Planner) ([]domain.CaptureJob, error) {
 				return p.PlanBroksumRetry(ctx, req.Date)
@@ -475,6 +492,12 @@ func (m *CommandManager) runFastDaily(ctx context.Context, runID int64, cfg *con
 		}
 	}
 
+	if req.SkipTradeBook {
+		m.appendLog(fmt.Sprintf("[%s] phase 2 trade-book: skipped (--skip-trade-book)", time.Now().Format("15:04:05")))
+		parts = append(parts, "tradebook(skipped)")
+		return strings.Join(parts, " · "), firstErr
+	}
+
 	var tbTargets []string
 	if len(tickerSubset) > 0 {
 		tbTargets = tickerSubset
@@ -508,6 +531,9 @@ func (m *CommandManager) runFastDaily(ctx context.Context, runID int64, cfg *con
 		if (req.Workers <= 0 || req.Workers == m.cfg.Workers) && tbCfg.Workers < 8 {
 			tbCfg.Workers = 8
 		}
+		if req.TradeBookWait {
+			tbCfg.TradeBookWaitOnQuota = true
+		}
 		tbPacer := worker.NewPacer(cfg.TradeBookRPS, cfg.JitterMinMS, cfg.JitterMaxMS)
 		tbPacer.SetSoftCooldown(time.Duration(cfg.SoftThrottleCooldownSec) * time.Second)
 
@@ -537,8 +563,15 @@ func (m *CommandManager) runFastDaily(ctx context.Context, runID int64, cfg *con
 			m.active.RowsWritten = p1Rows + tbStats.RowsWritten
 		}
 		m.mu.Unlock()
-		parts = append(parts, fmt.Sprintf("tradebook(top=%d ok=%d zero=%d fail=%d levels=%d)",
-			cfg.TradeBookTopN, tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+		if tbStats.PausedDueToQuota {
+			rem := int64(tbStats.TotalJobs) - tbStats.SucceededJobs - tbStats.FailedJobs
+			m.appendLog(fmt.Sprintf("[%s] trade-book paused due to 2 req/min degraded quota (%d PENDING); re-run later or enable slow drip", time.Now().Format("15:04:05"), rem))
+			parts = append(parts, fmt.Sprintf("tradebook(top=%d ok=%d zero=%d fail=%d levels=%d paused=quota)",
+				cfg.TradeBookTopN, tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+		} else {
+			parts = append(parts, fmt.Sprintf("tradebook(top=%d ok=%d zero=%d fail=%d levels=%d)",
+				cfg.TradeBookTopN, tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+		}
 		if firstErr == nil {
 			firstErr = tbErr
 		}
@@ -633,8 +666,15 @@ func (m *CommandManager) runBroksumAndTradeBook(
 			})
 
 			tbStats, tbErr := tp.Run(ctx, tbJobs)
-			parts = append(parts, fmt.Sprintf("tradebook(ok=%d zero=%d fail=%d levels=%d)",
-				tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+			if tbStats.PausedDueToQuota {
+				rem := int64(tbStats.TotalJobs) - tbStats.SucceededJobs - tbStats.FailedJobs
+				m.appendLog(fmt.Sprintf("[%s] trade-book paused due to 2 req/min degraded quota (%d PENDING); re-run later or enable slow drip", time.Now().Format("15:04:05"), rem))
+				parts = append(parts, fmt.Sprintf("tradebook(ok=%d zero=%d fail=%d levels=%d paused=quota)",
+					tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+			} else {
+				parts = append(parts, fmt.Sprintf("tradebook(ok=%d zero=%d fail=%d levels=%d)",
+					tbStats.SucceededJobs, tbStats.ZeroTradeJobs, tbStats.FailedJobs, tbStats.RowsWritten))
+			}
 			if firstErr == nil {
 				firstErr = tbErr
 			}
@@ -811,9 +851,12 @@ func (m *CommandManager) handleWorkerEvent(runID int64, ev worker.WorkerEvent) {
 			ws.LastMessage = fmt.Sprintf("0 rows (%dms)", ev.Duration.Milliseconds())
 			m.active.Succeeded++
 			m.active.ZeroTrade++
-		case "cooldown", "retry":
+		case "cooldown", "retry", "drip_mode":
 			ws.State = "COOLDOWN"
 			ws.Retries++
+			ws.LastMessage = ev.Message
+		case "quota_pause":
+			ws.State = "IDLE"
 			ws.LastMessage = ev.Message
 		case "failed":
 			ws.State = "FAILED"

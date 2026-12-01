@@ -674,6 +674,24 @@ func TestBuildCommandSpecStructuring(t *testing.T) {
 			wantCmd:        "stockbit-capture broksum daily --workers 6 --date 2026-11-30 --tickers BBCA,BMRI",
 			wantTickers:    "BBCA,BMRI",
 		},
+		{
+			name:           "unified capture with skip-trade-book",
+			req:            CommandRequest{Action: "capture", SkipTradeBook: true},
+			defaultWorkers: 6,
+			wantCmd:        "stockbit-capture capture --workers 6 --skip-trade-book",
+		},
+		{
+			name:           "broksum daily with trade-book-wait",
+			req:            CommandRequest{Action: "broksum-daily", TradeBookWait: true},
+			defaultWorkers: 6,
+			wantCmd:        "stockbit-capture broksum daily --workers 6 --trade-book-wait",
+		},
+		{
+			name:           "broksum retry with trade-book-wait",
+			req:            CommandRequest{Action: "broksum-retry", Date: "2026-11-03", TradeBookWait: true},
+			defaultWorkers: 6,
+			wantCmd:        "stockbit-capture broksum retry --workers 6 --date 2026-11-03 --trade-book-wait",
+		},
 	}
 
 	for _, tc := range cases {

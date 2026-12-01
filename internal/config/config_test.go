@@ -24,3 +24,18 @@ func TestLoadEnvFallbackFromExplicitDir(t *testing.T) {
 		t.Fatalf("STOCKBIT_TEST_FALLBACK_KEY = %q, want %q", got, "from_exe_dir")
 	}
 }
+
+func TestEnvBool(t *testing.T) {
+	t.Setenv("TRADE_BOOK_WAIT_ON_QUOTA", "")
+	if envBool("TRADE_BOOK_WAIT_ON_QUOTA", false) {
+		t.Fatalf("expected false when empty")
+	}
+	t.Setenv("TRADE_BOOK_WAIT_ON_QUOTA", "true")
+	if !envBool("TRADE_BOOK_WAIT_ON_QUOTA", false) {
+		t.Fatalf("expected true for 'true'")
+	}
+	t.Setenv("TRADE_BOOK_WAIT_ON_QUOTA", "0")
+	if envBool("TRADE_BOOK_WAIT_ON_QUOTA", true) {
+		t.Fatalf("expected false for '0'")
+	}
+}

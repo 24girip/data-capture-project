@@ -75,6 +75,14 @@
         <input type="checkbox" name="recheck_zero" class="bg-card text-accent">
         <span>Recheck 0-row DONE entries</span>
       </label>
+      <label data-cmd-group="tbskip" class="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="skip_trade_book" class="bg-card text-accent">
+        <span>Skip Trade Book (Phase 2)</span>
+      </label>
+      <label data-cmd-group="tbwait" class="inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
+        <input type="checkbox" name="trade_book_wait" class="bg-card text-accent">
+        <span>Slow drip Trade Book on quota (2/min)</span>
+      </label>
       <label data-cmd-group="mockflag" class="hidden inline-flex items-center gap-2 text-xs text-white/75 cursor-pointer">
         <input type="checkbox" name="mock" class="bg-card text-accent">
         <span>Mock Provider</span>
@@ -137,6 +145,8 @@
       const workersVal = parseInt(workersInput?.value || '6', 10) || 6;
       const intervalVal = parseInt(form.querySelector('input[name="interval_sec"]')?.value || '0', 10) || 0;
       const recheck = Boolean(form.querySelector('input[name="recheck_zero"]')?.checked);
+      const skipTB = Boolean(form.querySelector('input[name="skip_trade_book"]')?.checked);
+      const tbWait = Boolean(form.querySelector('input[name="trade_book_wait"]')?.checked);
       const mockOn = Boolean(form.querySelector('input[name="mock"]')?.checked);
       const ignoreHours = Boolean(form.querySelector('input[name="ignore_market_hours"]')?.checked);
       const isAll = Boolean(tickerScopeSel && tickerScopeSel.value === 'all');
@@ -147,11 +157,15 @@
         if (dateVal) cmd += ' --date ' + dateVal;
         if (tickersCSV) cmd += ' --tickers ' + tickersCSV;
         if (recheck) cmd += ' --recheck-zero';
+        if (skipTB) cmd += ' --skip-trade-book';
+        else if (tbWait) cmd += ' --trade-book-wait';
       } else if (act === 'broksum-daily') {
         cmd = 'stockbit-capture broksum daily --workers ' + workersVal;
         if (dateVal) cmd += ' --date ' + dateVal;
         if (tickersCSV) cmd += ' --tickers ' + tickersCSV;
         if (recheck) cmd += ' --recheck-zero';
+        if (skipTB) cmd += ' --skip-trade-book';
+        else if (tbWait) cmd += ' --trade-book-wait';
       } else if (act === 'broksum-backfill') {
         const effMode = (modeRaw === '' || modeRaw === 'auto') ? (tickersCSV ? 'ticker' : 'broker') : modeRaw;
         cmd = 'stockbit-capture broksum backfill --from ' + (fromVal || 'YYYY-MM-DD') + ' --to ' + (toVal || 'YYYY-MM-DD') + ' --mode ' + effMode + ' --workers ' + workersVal;
@@ -160,6 +174,7 @@
       } else if (act === 'broksum-retry') {
         cmd = 'stockbit-capture broksum retry --workers ' + workersVal;
         if (dateVal) cmd += ' --date ' + dateVal;
+        if (tbWait) cmd += ' --trade-book-wait';
       } else if (act === 'orderbook-capture') {
         cmd = 'stockbit-capture orderbook capture';
         cmd += isAll ? ' --all' : ' --tickers ' + (tickersCSV || '<TICKERS>');
@@ -191,6 +206,8 @@
       show('tickerscope', usesScope);
       show('tickers', (act === 'capture' || act === 'broksum-daily' || act === 'broksum-backfill') || (usesScope && !isAll));
       show('recheck', act === 'capture' || act === 'broksum-daily' || act === 'broksum-backfill');
+      show('tbskip', act === 'capture' || act === 'broksum-daily');
+      show('tbwait', act === 'capture' || act === 'broksum-daily' || act === 'broksum-retry');
       show('workers', act !== 'migrate');
       show('interval', act === 'orderbook-capture');
       show('mockflag', usesScope);

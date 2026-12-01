@@ -30,6 +30,7 @@ type Config struct {
 	TradeBookURL             string
 	TradeBookRPS            float64
 	TradeBookTopN           int
+	TradeBookWaitOnQuota    bool
 	DoneDetailURL           string
 	DoneDetailLimit         int
 	DoneDetailSort          string
@@ -111,6 +112,7 @@ func Load() (*Config, error) {
 		TradeBookURL:             envStr("TRADE_BOOK_ENDPOINT_URL", "https://exodus.api.stockbit.com/order-trade/trade-book"),
 		TradeBookRPS:            func() float64 { if v := envFloat("TRADE_BOOK_RPS", 8.5); v > 0 { return v }; return 8.5 }(),
 		TradeBookTopN:           max(envInt("TRADE_BOOK_TOP_N", 200), 0),
+		TradeBookWaitOnQuota:    envBool("TRADE_BOOK_WAIT_ON_QUOTA", false),
 		DoneDetailURL:           envStr("DONE_DETAIL_ENDPOINT_URL", "https://exodus.api.stockbit.com/order-trade/running-trade"),
 		DoneDetailLimit:         ddLimit,
 		DoneDetailSort:          envStr("DONE_DETAIL_SORT", "DESC"),
@@ -158,6 +160,17 @@ func envFloat(key string, def float64) float64 {
 		return def
 	}
 	return f
+}
+
+func envBool(key string, def bool) bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(key))) {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	default:
+		return def
+	}
 }
 
 func loadEnvFiles() {

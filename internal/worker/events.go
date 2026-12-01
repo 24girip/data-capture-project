@@ -162,6 +162,12 @@ func FormatEventLine(ev WorkerEvent) string {
 	case "auth_abort":
 		return fmt.Sprintf("[%s] [W%d] AUTH ABORT: %s",
 			stamp, ev.WorkerID, ev.Message)
+	case "quota_pause":
+		return fmt.Sprintf("[%s] [W%d] %s PAUSE %s %-5s (%s)",
+			stamp, ev.WorkerID, prog, ev.TradeDate, ev.Ticker, ev.Message)
+	case "drip_mode":
+		return fmt.Sprintf("[%s] [W%d] %s DRIP  %s %-5s (%s)",
+			stamp, ev.WorkerID, prog, ev.TradeDate, ev.Ticker, ev.Message)
 	default:
 		return ""
 	}

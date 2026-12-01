@@ -32,6 +32,7 @@ type BroksumRunStats struct {
 	FailedJobs       int64
 	RowsWritten      int64
 	AbortedDueToAuth bool
+	PausedDueToQuota bool
 }
 
 type BroksumPool struct {

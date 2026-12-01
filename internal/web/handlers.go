@@ -459,6 +459,8 @@ func (s *Server) handleCommandRun(w http.ResponseWriter, r *http.Request) {
 		RecheckZero:       parseBoolParam(r.FormValue("recheck_zero")),
 		IgnoreMarketHours: parseBoolParam(r.FormValue("ignore_market_hours")),
 		Mock:              parseBoolParam(r.FormValue("mock")),
+		SkipTradeBook:     parseBoolParam(r.FormValue("skip_trade_book")),
+		TradeBookWait:     parseBoolParam(r.FormValue("trade_book_wait")),
 		IntervalSec:       parseNonNegativeInt(r.FormValue("interval_sec"), 0),
 		Workers:           parseNonNegativeInt(r.FormValue("workers"), 0),
 	}

@@ -59,6 +59,10 @@ func (p *Pacer) SetSoftCooldown(d time.Duration) {
 	p.softCooldown = d
 }
 
+func (p *Pacer) SoftCooldown() time.Duration {
+	return p.softCooldown
+}
+
 // StepDownRate lowers the limiter's RPS to targetRPS if currently running faster.
 // It is a no-op when the pacer is unlimited (rps <= 0, e.g. unit tests) or already <= targetRPS.
 func (p *Pacer) StepDownRate(targetRPS float64) bool {
@@ -208,8 +212,11 @@ func (p *Pacer) WaitProbe(ctx context.Context) (isProbe bool, err error) {
 				p.probeActive = true
 				p.probeDone = make(chan struct{})
 				p.cooldownMu.Unlock()
-				isProbe = true
-				break
+				if err := p.waitTokenAndJitter(ctx); err != nil {
+					p.ReleaseProbe(false)
+					return false, err
+				}
+				return true, nil
 			}
 			ch := p.probeDone
 			p.cooldownMu.Unlock()
@@ -221,16 +228,21 @@ func (p *Pacer) WaitProbe(ctx context.Context) (isProbe bool, err error) {
 			}
 		}
 		p.cooldownMu.Unlock()
-		break
-	}
 
-	if err := p.waitTokenAndJitter(ctx); err != nil {
-		if isProbe {
-			p.ReleaseProbe(false)
+		if err := p.waitTokenAndJitter(ctx); err != nil {
+			return false, err
 		}
-		return false, err
+
+		// Re-check after waiting on the rate limiter so workers queued in limiter.Wait
+		// do not dispatch into a cooldown wave triggered while they were waiting.
+		p.cooldownMu.Lock()
+		blocked := (!p.cooldownUntil.IsZero() && time.Now().Before(p.cooldownUntil)) || p.needProbe
+		p.cooldownMu.Unlock()
+		if blocked {
+			continue
+		}
+		return false, nil
 	}
-	return isProbe, nil
 }
 
 func (p *Pacer) waitTokenAndJitter(ctx context.Context) error {
